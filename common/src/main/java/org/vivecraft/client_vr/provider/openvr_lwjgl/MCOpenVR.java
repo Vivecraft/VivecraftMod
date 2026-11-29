@@ -1,10 +1,7 @@
 package org.vivecraft.client_vr.provider.openvr_lwjgl;
 
 import com.google.common.collect.ImmutableMap;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import com.google.gson.*;
 import com.sun.jna.NativeLibrary;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -724,7 +721,7 @@ public class MCOpenVR extends MCVR<VRInputAction> {
                 VRSettings.LOGGER.error("Failed to load selected custom OpenVR binding profile", e);
             } catch (IOException e) {
                 VRSettings.LOGGER.error("Failed to generate custom OpenVR binding file", e);
-            } catch (com.google.gson.JsonParseException e) {
+            } catch (JsonParseException e) {
                 VRSettings.LOGGER.error("Selected custom OpenVR binding profile is invalid", e);
             }
         }
@@ -757,22 +754,11 @@ public class MCOpenVR extends MCVR<VRInputAction> {
             throw new RuntimeException("Failed to write action manifest", exception);
         }
 
-        // write defaults to disk
-        String rev = this.dh.vrSettings.reverseHands ? "_reversed" : "";
-        // controllers
-        FileUtils.unpackAsset("input/profiles/vive_defaults" + rev + ".json", "input/profiles/vive_defaults.json", false);
-        FileUtils.unpackAsset("input/profiles/oculus_defaults" + rev + ".json", "input/profiles/oculus_defaults.json", false);
-        FileUtils.unpackAsset("input/profiles/wmr_defaults" + rev + ".json", "input/profiles/wmr_defaults.json", false);
-        FileUtils.unpackAsset("input/profiles/knuckles_defaults" + rev + ".json", "input/profiles/knuckles_defaults.json", false);
-        FileUtils.unpackAsset("input/profiles/cosmos_defaults" + rev + ".json", "input/profiles/cosmos_defaults.json", false);
-
-        // camera tracker
-        FileUtils.unpackAsset("input/profiles/tracker_defaults.json", "input/profiles/tracker_defaults.json", false);
-
+        // Write camera tracker to disk
+        FileUtils.unpackAsset("input/profiles/tracker_defaults.json", "openvr/input/profiles/tracker_defaults.json", false);
     }
 
     private void addConvertedDefaultBindings(BiConsumer<String, String> defaultsAdder) {
-        String reverseHands = this.dh.vrSettings.reverseHands ? "_reversed" : "";
         Map<String, String> profileByController = new LinkedHashMap<>();
         profileByController.put("vive_controller", "vive");
         profileByController.put("oculus_touch", "oculus");
@@ -781,53 +767,40 @@ public class MCOpenVR extends MCVR<VRInputAction> {
         profileByController.put("vive_cosmos_controller", "cosmos");
         for (Map.Entry<String, String> entry : profileByController.entrySet()) {
             String controllerType = entry.getKey();
-            String bindingFileName = "vivecraft_default_" + controllerType + ".json";
+            String bindingFileName = entry.getValue() + "_defaults.json";
             try {
                 this.writeOpenVRDefaultBindings(
-                    entry.getValue() + "_defaults" + reverseHands + ".json", bindingFileName, controllerType);
+                    entry.getValue() + "_defaults.json", bindingFileName, controllerType);
                 defaultsAdder.accept(controllerType, "profiles/" + bindingFileName);
-            } catch (IOException | com.google.gson.JsonParseException e) {
-                VRSettings.LOGGER.error(
-                    "Failed to load or convert Vivecraft default bindings for {}", controllerType, e);
-                String steamVRDefault = switch (controllerType) {
-                    case "vive_controller" -> "vive_defaults.json";
-                    case "oculus_touch" -> "oculus_defaults.json";
-                    case "holographic_controller" -> "wmr_defaults.json";
-                    case "knuckles" -> "knuckles_defaults.json";
-                    case "vive_cosmos_controller" -> "cosmos_defaults.json";
-                    default -> throw new IllegalStateException("Unexpected controller type " + controllerType);
-                };
-                try {
-                    File fallbackFile = this.copyOpenVRDefaultBinding(steamVRDefault);
-                    defaultsAdder.accept(controllerType, "profiles/" + fallbackFile.getName());
-                } catch (IOException copyException) {
-                    e.addSuppressed(copyException);
-                    VRSettings.LOGGER.error("Failed to prepare SteamVR fallback bindings for {}", controllerType, e);
-                }
+            } catch (IOException | JsonParseException e) {
+                VRSettings.LOGGER.error("Failed to load default Vivecraft bindings for {}", controllerType, e);
             }
         }
     }
 
     private File writeCustomOpenVRBindings(BindingProfile profile, String controllerType) throws IOException {
         return this.writeOpenVRBindings(
-            profile, "vivecraft_custom_bindings_" + controllerType + ".json", controllerType);
+            profile, profile.name().replace(" ", "_") + ".json", controllerType);
     }
 
-    private File writeOpenVRDefaultBindings(
+    private void writeOpenVRDefaultBindings(
         String profileFileName, String outputFileName, String controllerType) throws IOException
     {
         String profileJson = FileUtils.loadAssetToString("input/profiles/" + profileFileName, false);
         if (profileJson == null) {
             throw new IOException("Default binding profile is missing: " + profileFileName);
         }
+
         JsonObject profileObject = JsonParser.parseString(profileJson).getAsJsonObject();
         if (profileObject.has("sets")) {
             BindingProfile profile = this.GSON.fromJson(profileObject, BindingProfile.class);
             if (profile == null || profile.sets() == null || profile.sets().isEmpty()) {
                 throw new IOException("Default profile has no binding sets");
             }
-            return this.writeOpenVRBindings(profile, outputFileName, controllerType);
+            this.writeOpenVRBindings(profile, outputFileName, controllerType);
+            return;
         }
+
         if (profileObject.has("bindings")) {
             File output = this.getOpenVRBindingOutput(outputFileName);
             try (OutputStreamWriter writer = new OutputStreamWriter(
@@ -835,27 +808,10 @@ public class MCOpenVR extends MCVR<VRInputAction> {
             {
                 this.GSON.toJson(profileObject, writer);
             }
-            return output;
+            return;
         }
-        throw new IOException("Default profile is neither Vivecraft nor OpenVR binding format");
-    }
 
-    private File copyOpenVRDefaultBinding(String assetFileName) throws IOException {
-        String content = FileUtils.loadAssetToString("input/profiles/" + assetFileName, false);
-        if (content == null) {
-            throw new IOException("SteamVR default binding is missing: " + assetFileName);
-        }
-        JsonObject binding = JsonParser.parseString(content).getAsJsonObject();
-        if (!binding.has("bindings")) {
-            throw new IOException("SteamVR default binding has no bindings: " + assetFileName);
-        }
-        File output = this.getOpenVRBindingOutput(assetFileName);
-        try (OutputStreamWriter writer = new OutputStreamWriter(
-            new FileOutputStream(output), StandardCharsets.UTF_8))
-        {
-            this.GSON.toJson(binding, writer);
-        }
-        return output;
+        throw new IOException("Default profile is neither Vivecraft nor OpenVR binding format");
     }
 
     private File writeOpenVRBindings(BindingProfile profile, String fileName, String controllerType) throws IOException {
@@ -983,7 +939,7 @@ public class MCOpenVR extends MCVR<VRInputAction> {
 
         String mode = switch (component) {
             case "trigger" -> "trigger";
-            case "squeeze", "grip" -> "grab";
+            case "squeeze" -> "grip";
             case "thumbstick" -> "joystick";
             case "trackpad" -> "trackpad";
             default -> "button";
