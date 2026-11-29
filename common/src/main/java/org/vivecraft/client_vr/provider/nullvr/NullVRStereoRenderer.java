@@ -10,11 +10,12 @@ import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.VRTextureTarget;
 import org.vivecraft.client_vr.provider.MCVR;
 import org.vivecraft.client_vr.provider.VRRenderer;
+import org.vivecraft.client_vr.render.RenderConfigException;
 import org.vivecraft.client_vr.render.helpers.graphics.GraphicsHelper;
 import org.vivecraft.client_vr.settings.VRSettings;
 
 public class NullVRStereoRenderer extends VRRenderer {
-
+    private boolean framePending;
     private float lastFov = -1;
     private float lastAngle = -1;
 
@@ -91,6 +92,16 @@ public class NullVRStereoRenderer extends VRRenderer {
         }
 
         ((NullVR) this.vr).polled = false;
+        framePending = true;
+    }
+
+    @Override
+    public void afterSubmit() throws RenderConfigException {
+        if (!framePending) {
+            VRSettings.LOGGER.warn("Vivecraft: frame tried submitting without ending the frame first!!");
+        }
+
+        framePending = false;
     }
 
     @Override

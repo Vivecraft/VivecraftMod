@@ -166,11 +166,19 @@ public abstract class VRRenderer {
 
     /**
      * this is the last thing to call after all passes are rendered.
-     * Submits the rendered VR views to the VR runtime
+     * Readies the rendered VR views for submission.
+     * DO NOT SUBMIT IMAGES HERE.
      *
      * @throws RenderConfigException when the VR runtime throws any errors
      */
     public abstract void endFrame() throws RenderConfigException;
+
+    /**
+     * Submits the images to the VR runtime.
+     *
+     * @throws RenderConfigException
+     */
+    public void afterSubmit() throws RenderConfigException {}
 
     /**
      * @return if this VRRenderer provides stencil for the left/right RenderPass
