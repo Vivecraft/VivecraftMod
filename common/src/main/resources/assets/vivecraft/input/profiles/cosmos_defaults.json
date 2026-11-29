@@ -1,0 +1,221 @@
+{
+  "name": "Vive Cosmos Defaults",
+  "category": "vivecraft.input.defaults",
+  "controller_paths": {"openvr": "vive_cosmos_controller", "openxr": "/interaction_profiles/htc/vive_cosmos_controller"},
+  "description": "Default Vivecraft bindings for Vive Cosmos controllers.",
+  "sets": {
+    "contextual": {
+      "chords": [
+        {
+          "inputs": [
+            ["/user/hand/left/input/squeeze/click", "click"],
+            ["/user/hand/right/input/squeeze/click", "click"]
+          ],
+          "output": "/actions/contextual/in/vivecraft.key.climbeyJump"
+        }
+      ],
+      "sources": [
+        {
+          "inputs": [
+            {"action": "vivecraft.key.climbeyGrab", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/trigger/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.climbeyGrab", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/trigger/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.climbeyGrab", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/squeeze/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.climbeyGrab", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/squeeze/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.vrInteract", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/squeeze/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.vrInteract", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/squeeze/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.vrInteract", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/trigger/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.vrInteract", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/trigger/click"
+        }
+      ]
+    },
+    "global": {
+      "sources": [
+        {
+          "inputs": [
+            {"action": "vivecraft.key.ingameMenuButton", "type": "PRESS"},
+            {"action": "vivecraft.key.toggleKeyboard", "type": "LONG_PRESS"}
+          ],
+          "path": "/user/hand/left/input/y/click"
+        },
+        {
+          "inputs": [
+            {"action": "key.inventory", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/x/click"
+        }
+      ]
+    },
+    "gui": {
+      "sources": [
+        {
+          "inputs": [
+            {"action": "vivecraft.key.guiShift", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/squeeze/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.guiMiddleClick", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/squeeze/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.guiLeftClick", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/trigger/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.guiRightClick", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/a/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.guiScrollAxis", "type": "VEC1"}
+          ],
+          "parameters": {
+            "scroll_mode": "discrete"
+          },
+          "path": "/user/hand/right/input/thumbstick/y"
+        }
+      ]
+    },
+    "ingame": {
+      "sources": [
+        {
+          "inputs": [
+            {"action": "vivecraft.key.hotbarPrev", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/squeeze/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.hotbarNext", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/squeeze/click"
+        },
+        {
+          "inputs": [
+            {"action": "key.attack", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/trigger/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.teleport", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/trigger/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.radialMenu", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/b/click"
+        },
+        {
+          "inputs": [
+            {"action": "key.use", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/a/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.freeMoveStrafe", "type": "VEC2"}
+          ],
+          "path": "/user/hand/left/input/thumbstick"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.rotateAxis", "type": "VEC2"}
+          ],
+          "path": "/user/hand/right/input/thumbstick"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.teleportFallback", "type": "VEC1"}
+          ],
+          "path": "/user/hand/left/input/trigger/value"
+        },
+        {
+          "inputs": [
+            {"action": "key.jump", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/shoulder/click"
+        },
+        {
+          "inputs": [
+            {"action": "key.sneak", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/shoulder/click"
+        }
+      ]
+    },
+    "keyboard": {
+      "sources": [
+        {
+          "inputs": [
+            {"action": "vivecraft.key.keyboardShift", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/squeeze/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.keyboardShift", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/squeeze/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.keyboardClick", "type": "PRESS"}
+          ],
+          "path": "/user/hand/left/input/trigger/click"
+        },
+        {
+          "inputs": [
+            {"action": "vivecraft.key.keyboardClick", "type": "PRESS"}
+          ],
+          "path": "/user/hand/right/input/trigger/click"
+        }
+      ]
+    }
+  }
+}
