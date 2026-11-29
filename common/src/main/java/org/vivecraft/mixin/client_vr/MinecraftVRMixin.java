@@ -113,6 +113,9 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
     public Options options;
 
     @Shadow
+    private boolean windowSurfaceNeedsReconfiguring;
+
+    @Shadow
     @Final
     private Window window;
 
@@ -796,6 +799,7 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         boolean changed = VRState.VR_RUNNING != vrActive;
         VRState.VR_RUNNING = vrActive;
         if (changed) {
+            this.windowSurfaceNeedsReconfiguring = true;
             if (vrActive) {
                 // force first person camera in VR
                 this.vivecraft$lastCameraType = this.options.getCameraType();
