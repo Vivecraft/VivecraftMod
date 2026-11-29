@@ -187,6 +187,19 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         }
     }
 
+    @Inject(method = "renderFrame", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;submit()V", shift = Shift.AFTER), require = 1)
+    private void vivecraft$vrAfterSubmit(CallbackInfo ci) {
+        if (VRState.VR_RUNNING && ClientDataHolderVR.getInstance().vrRenderer != null) {
+            Profiler.get().push("vrSubmit");
+            try {
+                ClientDataHolderVR.getInstance().vrRenderer.afterSubmit();
+            } catch (RenderConfigException exception) {
+                VRSettings.LOGGER.error("Vivecraft: error submitting frame: {}", exception.error.getString());
+            }
+            Profiler.get().pop();
+        }
+    }
+
     @Inject(method = "exitWorldAndClose", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;close()V"))
     private void vivecraft$destroyVR(CallbackInfo ci) {
         try {
