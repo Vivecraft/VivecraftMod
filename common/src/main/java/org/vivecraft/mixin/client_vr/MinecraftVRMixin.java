@@ -549,6 +549,13 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         return original.call(instance, hand, animation, sendToSwingingEntity);
     }
 
+    @ModifyExpressionValue(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isEmpty()Z"))
+    private boolean vivecraft$noUseWithRoomscaleBow(boolean isEmpty) {
+        // if the roomscale bow is held, do not trigger the gamemode.useItem
+        // this makes it behave as if an empty hand would interact
+        return isEmpty || (VRState.VR_RUNNING && ClientDataHolderVR.getInstance().bowTracker.isActive(this.player));
+    }
+
     @Inject(method = "tick", at = @At("HEAD"))
     private void vivecraft$vrTick(CallbackInfo ci) {
         ClientDataHolderVR dataHolder = ClientDataHolderVR.getInstance();
@@ -735,11 +742,6 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         } else {
             return useKeyDown || ClientDataHolderVR.getInstance().isTrackerUsingItem(this.player);
         }
-    }
-
-    @WrapWithCondition(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;startUseItem()V"))
-    private boolean vivecraft$noUseWithRoomscaleBow(Minecraft instance) {
-        return !VRState.VR_RUNNING || !ClientDataHolderVR.getInstance().bowTracker.isActive(this.player);
     }
 
     @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;releaseUsingItem(Lnet/minecraft/world/entity/player/Player;)V"))
