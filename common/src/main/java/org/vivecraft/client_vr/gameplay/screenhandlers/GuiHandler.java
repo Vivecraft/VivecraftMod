@@ -525,7 +525,8 @@ public class GuiHandler {
         Vector3f guilocal = new Vector3f();
         float scale = GUI_SCALE;
 
-        boolean forceGuiToHUD = DH.vrSettings.forceGuiToHUD && MC.level != null && !MethodHolder.isInMenuRoom();
+        boolean forceGuiToHUD =
+            DH.vrSettings.forceGuiToHUD && MC.gui.screen() != null && MC.level != null && !MethodHolder.isInMenuRoom();
 
         if (GUI_POS_ROOM == null || forceGuiToHUD) {
             guirot = null;
