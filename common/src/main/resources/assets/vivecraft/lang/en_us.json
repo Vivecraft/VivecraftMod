@@ -134,7 +134,6 @@
   "vivecraft.options.RADIAL_MODE_HOLD": "Radial Menu Mode",
   "vivecraft.options.RADIAL_REPEAT": "Repeat On Short Press",
   "vivecraft.options.RADIAL_SHOW_ITEMS": "Show Hotbar Items",
-  "vivecraft.gui.radial.empty": "Empty",
   "vivecraft.options.PHYSICAL_KEYBOARD": "Keyboard Type",
   "vivecraft.options.PHYSICAL_KEYBOARD_SCALE": "Keyboard Size",
   "vivecraft.options.GUI_APPEAR_OVER_BLOCK": "Appear Over Block",
@@ -777,6 +776,7 @@
   "vivecraft.gui.update": "§aⓘ§r Update",
   "vivecraft.gui.vr": "VR: %s",
   "vivecraft.gui.continueWithout": "Continue Without Vivecraft",
+  "vivecraft.gui.radial.empty": "Empty",
 
   "vivecraft.toasts.move1": "Move with %s",
   "vivecraft.toasts.move2": "Move with %s and %s",
