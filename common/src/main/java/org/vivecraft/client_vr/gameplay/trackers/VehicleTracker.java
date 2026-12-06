@@ -3,6 +3,7 @@ package org.vivecraft.client_vr.gameplay.trackers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ItemSteerable;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
@@ -77,7 +78,7 @@ public class VehicleTracker implements Tracker {
             }
         } else if (entity != null && entity.isLocalInstanceAuthoritative()) {
             int c = getControllerWithFoodStick(player);
-            if (entity instanceof Mob && !(entity instanceof HappyGhast) && c != -1) {
+            if (entity instanceof ItemSteerable && c != -1) {
                 // pigs and striders
                 VRData.VRDevicePose con = dataHolder.vrPlayer.vrdata_world_pre.getController(c);
                 return MathUtils.subtractToVector3f(con.getPosition(), entity.position())
