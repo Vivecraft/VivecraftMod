@@ -55,4 +55,12 @@ public abstract class RenderTargetMixin implements RenderTargetExtension {
     {
         return this.vivecraft$mipmaps ? Math.max(Mth.log2(this.width), Mth.log2(this.height)) : mipLevels;
     }
+
+    @ModifyArg(method = "createBuffers", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuDevice;createTexture(Ljava/util/function/Supplier;ILcom/mojang/renderpearl/api/GpuFormat;IIIIZ)Lcom/mojang/renderpearl/api/textures/GpuTexture;"), index = 6, expect = 0, require = 0)
+    private int vivecraft$mipLevelsForge(
+        Supplier<String> labelSupplier, int usageFlags, GpuFormat textureFormat, int width, int height,
+        int depthLayers, int mipLevels, boolean stencil)
+    {
+        return this.vivecraft$mipmaps ? Math.max(Mth.log2(this.width), Mth.log2(this.height)) : mipLevels;
+    }
 }
