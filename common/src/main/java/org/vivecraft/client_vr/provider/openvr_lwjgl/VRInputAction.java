@@ -511,7 +511,7 @@ public class VRInputAction {
             }
         }
 
-        if (key.getValue() != -1 &&
+        if (key.getValue() != SDLScancode.SDL_SCANCODE_UNKNOWN &&
             (!VivecraftVRMod.INSTANCE.isSafeBinding(this.keyBinding) || Xplat.INSTANCE.hasKeyModifier(this.keyBinding)))
         {
             if (key.getType() == InputConstants.Type.KEYBOARD) {
