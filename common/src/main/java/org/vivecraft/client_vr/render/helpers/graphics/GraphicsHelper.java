@@ -1,26 +1,24 @@
 package org.vivecraft.client_vr.render.helpers.graphics;
 
+import com.mojang.blaze3d.opengl.GlDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.textures.GpuTexture;
-import com.mojang.renderpearl.backend.opengl.GlDevice;
-import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
-import com.mojang.renderpearl.frontend.FrontendGpuDevice;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.vulkan.VulkanDevice;
 
 public interface GraphicsHelper {
 
     GraphicsHelper INSTANCE = getHelper();
 
     private static GraphicsHelper getHelper() {
-        if (RenderSystem.getDevice() instanceof FrontendGpuDevice gpuDevice) {
-            if (gpuDevice.backend instanceof GlDevice) {
-                return new OpenGLHelper();
-            } else if (gpuDevice.backend instanceof VulkanDevice) {
-                return new VulkanHelper();
-            }
+        if (RenderSystem.getDevice().backend instanceof GlDevice) {
+            return new OpenGLHelper();
+        } else if (RenderSystem.getDevice().backend instanceof VulkanDevice) {
+            return new VulkanHelper();
+        } else {
+            throw new IllegalStateException(
+                "Vivecraft: Unsupported backend: " + RenderSystem.getDevice().getDeviceInfo().backendName() +
+                    " with class: " + RenderSystem.getDevice().backend.getClass().getName());
         }
-        throw new IllegalStateException(
-            "Vivecraft: Unsupported backend: " + RenderSystem.getDevice().getDeviceInfo().backendName() +
-                " with class: " + RenderSystem.getDevice().getClass().getName());
     }
 
     /**

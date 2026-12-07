@@ -72,7 +72,7 @@ public interface Xplat {
      * gets the key modifier for the given KeyMapping
      *
      * @param keyMapping KeyMapping to check
-     * @return one of the SDL_KMOD_X modifiers, or 0 if there is none
+     * @return one of the GLFW_MOD_X modifiers, or 0 if there is none
      */
     int getKeyModifier(KeyMapping keyMapping);
 
@@ -80,7 +80,7 @@ public interface Xplat {
      * gets the key that corresponds to the key modifier for the given KeyMapping
      *
      * @param keyMapping KeyMapping to check
-     * @return one of the SDLScancode.SDL_SCANCODE_X keys, or SDLScancode.SDL_SCANCODE_UNKNOWN if there is none
+     * @return one of the GLFW_KEY_X keys, or GLFW_KEY_UNKNOWN if there is none
      */
     int getKeyModifierKey(KeyMapping keyMapping);
 

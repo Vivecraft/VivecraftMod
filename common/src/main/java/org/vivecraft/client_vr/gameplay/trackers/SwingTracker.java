@@ -146,7 +146,10 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
     }
 
     private static boolean isToolItem(Item item) {
-        return item instanceof ArrowItem ||
+        return item instanceof ShovelItem ||
+            item instanceof HoeItem ||
+            item instanceof AxeItem ||
+            item instanceof ArrowItem ||
             item instanceof FishingRodItem ||
             item instanceof FoodOnAStickItem ||
             item instanceof ShearsItem ||
@@ -409,7 +412,7 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
                         MathUtils.subtractToVector3f(averageTargetPosition.scale(1F / targetCount), handPos)
                             .normalize() :
                         deviceDirection.rotateY(this.dh.vrPlayer.vrdata_world_pre.rotation_radians, new Vector3f()));
-                    this.mc.gameMode.piercingAttack(itemstack.getAttackAnimation(), piercingWeapon);
+                    this.mc.gameMode.piercingAttack(piercingWeapon);
                     ClientNetworking.resetAim(0);
                     continue;
                 }
@@ -537,7 +540,7 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
                         // the useItem is already in the if check, so nothing to do here
                     }
                     // roomscale hoe interaction
-                    else if (isHand && (itemstack.is(ItemTags.HOES) || itemstack.is(ViveItemTags.VIVECRAFT_HOES) ||
+                    else if (isHand && (item instanceof HoeItem || itemstack.is(ViveItemTags.VIVECRAFT_HOES) ||
                         itemstack.is(ViveItemTags.VIVECRAFT_SCYTHES)
                     ) && (blockstate.getBlock() instanceof CropBlock ||
                         blockstate.getBlock() instanceof StemBlock ||
@@ -547,7 +550,7 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
                         (item.useOn(new UseOnContext(player,
                             c == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND,
                             blockHit)) instanceof InteractionResult.Success success &&
-                            success.swingSource() == InteractionResult.SwingSource.PREDICTED
+                            success.swingSource() == InteractionResult.SwingSource.CLIENT
                         )
                     ))
                     {
@@ -556,7 +559,7 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
                         boolean useSuccessful = this.mc.gameMode.useItemOn(player,
                             i == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND,
                             blockHit) instanceof InteractionResult.Success success &&
-                            success.swingSource() == InteractionResult.SwingSource.PREDICTED;
+                            success.swingSource() == InteractionResult.SwingSource.CLIENT;
                         if (itemstack.is(ViveItemTags.VIVECRAFT_SCYTHES) && !useSuccessful) {
                             // some scythes just need to be used
                             this.mc.gameMode.useItem(player,
@@ -614,9 +617,6 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
                             ClientNetworking.sendServerPacket(new RoomscaleAttackPayloadC2S(true, 0));
                         }
 
-                        // if we are already destroying startDestroyBlock doesn't play the hit sound
-                        boolean playSound = this.mc.gameMode.isDestroying();
-
                         // this will either destroy the block if in creative or set it as the current block.
                         // does nothing in survival if you are already hitting this block.
                         this.mc.gameMode.startDestroyBlock(blockHit.getBlockPos(), blockHit.getDirection());
@@ -628,15 +628,10 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
                                 if (this.mc.gameMode.continueDestroyBlock(blockHit.getBlockPos(),
                                     blockHit.getDirection()))
                                 {
-                                    // only do clientside effects if the server doesn't send roomscale hit updates
-                                    if (!ClientNetworking.SERVER_SUPPORTS_ROOMSCALE_ATTACK_PACKET) {
-                                        this.mc.level.addBreakingBlockEffects(blockHit.getBlockPos(),
-                                            blockHit.getDirection(), playSound);
-                                    }
+                                    this.mc.level.addBreakingBlockEffect(blockHit.getBlockPos(),
+                                        blockHit.getDirection());
                                     this.lastHitEffectPos = blockHit.getBlockPos();
                                     this.lastHitEffectDirection = blockHit.getDirection();
-                                    // only play sound the first time
-                                    playSound = false;
                                 }
 
                                 this.clearBlockHitDelay();
@@ -741,17 +736,6 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
      */
     public boolean hasHit() {
         return this.lastHitEffectPos != null && this.lastHitEffectDirection != null;
-    }
-
-    /**
-     * Checks if the given block position and direction match the last roomscale block hit
-     *
-     * @param pos       block position ot check at
-     * @param direction direction to check
-     * @return if the give block+direction match the roomscale hit
-     */
-    public boolean matchesLastHit(BlockPos pos, Direction direction) {
-        return Objects.equals(this.lastHitEffectPos, pos) && this.lastHitEffectDirection == direction;
     }
 
     /**

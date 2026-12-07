@@ -45,7 +45,7 @@ public class EpicFightHelper {
                             InputSimulator.pressMouse(key.getValue());
                             InputSimulator.releaseMouse(key.getValue());
                         }
-                        case KEYBOARD -> {
+                        case KEYSYM -> {
                             InputSimulator.pressKey(key.getValue());
                             InputSimulator.releaseKey(key.getValue());
                         }

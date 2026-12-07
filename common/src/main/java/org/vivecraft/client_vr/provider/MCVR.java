@@ -14,8 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.TorchBlock;
 import org.apache.commons.lang3.tuple.Triple;
 import org.joml.*;
-import org.lwjgl.sdl.SDLMouse;
-import org.lwjgl.sdl.SDLScancode;
+import org.lwjgl.glfw.GLFW;
 import org.vivecraft.api.client.data.CloseKeyboardContext;
 import org.vivecraft.api.client.data.RenderPass;
 import org.vivecraft.api.data.VRBodyPart;
@@ -676,7 +675,7 @@ public abstract class MCVR {
                     (windowSize.y() / (double) this.mc.getWindow().getScreenHeight());
 
                 InputSimulator.setMousePos(screenX, screenY);
-                SDLMouse.SDL_WarpMouseInWindow(this.mc.getWindow().handle(), (float) screenX, (float) screenY);
+                GLFW.glfwSetCursorPos(this.mc.getWindow().handle(), screenX, screenY);
 
                 if (this.dh.vrSettings.aimDevice == VRSettings.AimDevice.CONTROLLER) {
                     temp.rotationY(Mth.DEG_TO_RAD * (-180.0F - hPos - this.hmdForwardYaw));
@@ -996,8 +995,8 @@ public abstract class MCVR {
         if (MOD.keyMenuButton.consumeClick()) {
             // handle menu directly
             if (gui || !this.dh.kiosk) {
-                InputSimulator.pressKey(SDLScancode.SDL_SCANCODE_ESCAPE);
-                InputSimulator.releaseKey(SDLScancode.SDL_SCANCODE_ESCAPE);
+                InputSimulator.pressKey(GLFW.GLFW_KEY_ESCAPE);
+                InputSimulator.releaseKey(GLFW.GLFW_KEY_ESCAPE);
             }
 
             KeyboardHandler.hideOverlay(CloseKeyboardContext.FORCE);
@@ -1284,13 +1283,13 @@ public abstract class MCVR {
     /**
      * handles any keyboard inputs that are specific to this MCVR implementation
      *
-     * @param key       SDL scancode that is handled
-     * @param keyCode   SDL KeyCode of the handled key
+     * @param key       GLFW key that is handled
+     * @param scanCode  scanCode of the handled key
      * @param action    if the key was pressed, released or repeated
      * @param modifiers key modifiers that are active
      * @return true if a key was handled
      */
-    public boolean handleKeyboardInputs(int key, int keyCode, int action, int modifiers) {
+    public boolean handleKeyboardInputs(int key, int scanCode, int action, int modifiers) {
         return false;
     }
 

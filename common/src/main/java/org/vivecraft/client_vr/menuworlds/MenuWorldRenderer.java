@@ -1,19 +1,19 @@
 package org.vivecraft.client_vr.menuworlds;
 
 import com.google.common.collect.Streams;
+import com.mojang.blaze3d.GpuFormat;
+import com.mojang.blaze3d.IndexType;
+import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.buffers.Std140SizeCalculator;
+import com.mojang.blaze3d.systems.GpuDevice;
+import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.*;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.device.GpuDevice;
-import com.mojang.renderpearl.api.pipeline.IndexType;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.textures.*;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -315,20 +315,9 @@ public class MenuWorldRenderer {
             }
             GpuTextureView blockAtlas = this.mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS)
                 .getTextureView();
-            GpuBufferSlice terrainTransformUbo = RenderSystem.getDynamicUniforms()
-                .writeTerrainTransform(RenderSystem.getModelViewMatrixCopy(), blockAtlas.getWidth(0),
-                    blockAtlas.getHeight(0));
-
-            boolean multiDraw = this.mc.levelRenderer.isChunkRenderingUsingMultiDrawIndirect();
-
-            GpuBufferSlice chunkSection;
-            if (multiDraw) {
-                chunkSection = RenderSystem.getDynamicUniforms()
-                    .writeChunkSectionsInstanced(List.of(new DynamicGpuData.ChunkSectionInfo(0, 0, 0, 1.0F)));
-            } else {
-                chunkSection = RenderSystem.getDynamicUniforms()
-                    .writeChunkSections(new DynamicGpuData.ChunkSectionInfo(0, 0, 0, 1.0F))[0];
-            }
+            GpuBufferSlice chunkSection = RenderSystem.getDynamicUniforms()
+                .writeChunkSections(new DynamicUniforms.ChunkSectionInfo(RenderSystem.getModelViewMatrixCopy(),
+                    0, 0, 0, 1.0F, blockAtlas.getWidth(0), blockAtlas.getHeight(0)))[0];
 
             for (Pair<Integer, GpuBuffer> buffer : buffers) {
                 RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(
@@ -340,17 +329,12 @@ public class MenuWorldRenderer {
                     this.mc.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
                     this.mc.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
                 {
-                    renderPass.setUniform("TerrainUniform", terrainTransformUbo);
-                    if (multiDraw) {
-                        renderPass.setVertexBuffer(1, chunkSection);
-                    } else {
-                        renderPass.setUniform("ChunkSection", chunkSection);
-                    }
+                    renderPass.setUniform("ChunkSection", chunkSection);
                     RenderSystem.bindDefaultUniforms(renderPass);
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(layer.pipeline(multiDraw)));
-                    renderPass.setUniform("Sampler2", this.lightMapView,
+                    renderPass.setPipeline(layer.pipeline());
+                    renderPass.bindTexture("Sampler2", this.lightMapView,
                         RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-                    renderPass.setUniform("Sampler0",
+                    renderPass.bindTexture("Sampler0",
                         this.mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(),
                         this.chunkLayerSampler);
                     // TODO 1.21.6 maybe use drawMultipleIndexed
@@ -631,7 +615,7 @@ public class MenuWorldRenderer {
                     BufferBuilder bufferBuilder = layerBuffer.getValue();
                     MeshData meshData = bufferBuilder.build();
                     if (meshData != null) {
-                        if (layer == ChunkSectionLayer.TRANSLUCENT) {
+                        if (layer.pipeline() == RenderPipelines.TRANSLUCENT_TERRAIN) {
                             meshData.sortQuads(builder,
                                 VertexSorting.byDistance(0, Mth.frac(this.blockAccess.getGround()), 0));
                         }
@@ -882,7 +866,7 @@ public class MenuWorldRenderer {
             this.renderEndFlash(poseStack);
         } else if (this.blockAccess.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD) {
 
-            int skyColor = ARGB.colorFromVector3f(this.getSkyColor());
+            int skyColor = this.getSkyColor();
 
             if (OptifineHelper.isOptifineLoaded()) {
                 skyColor = OptifineHelper.getCustomSkyColor(skyColor, this.blockAccess, position.x, position.y,
@@ -899,7 +883,7 @@ public class MenuWorldRenderer {
                         this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
                         this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
                 {
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.SKY));
+                    renderPass.setPipeline(RenderPipelines.SKY);
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
                     renderPass.setVertexBuffer(0, this.skyVBO.slice());
@@ -907,31 +891,33 @@ public class MenuWorldRenderer {
                 }
             }
 
-
-            Vector4fc sunriseColor = null;
+            int sunriseColor = 0;
             try {
                 sunriseColor = this.getValue(EnvironmentAttributes.SUNRISE_SUNSET_COLOR,
                     ClientUtils.getCurrentPartialTick()); // calcSunriseSunsetColors
             } catch (Exception ignore) {}
 
-            if (sunriseColor != null && (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSunMoonEnabled()) &&
-                sunriseColor.w() > 0.001F)
+            float sunriseAlpha = ARGB.alphaFloat(sunriseColor);
+
+            if (sunriseColor != 0 && (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSunMoonEnabled()) &&
+                sunriseAlpha > 0.001F)
             {
                 poseStack.pushMatrix();
                 poseStack.rotate(Axis.XP.rotationDegrees(90.0f));
                 poseStack.rotate(Axis.ZP.rotationDegrees(Mth.sin(this.getSunAngle()) < 0.0f ? 180.0f : 0.0f));
                 poseStack.rotate(Axis.ZP.rotationDegrees(90.0f));
 
-                poseStack.scale(1.0f, 1.0f, sunriseColor.w());
+                poseStack.scale(1.0f, 1.0f, sunriseAlpha);
                 GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
                     .writeTransform(new Matrix4f(poseStack),
-                        new Vector4f(sunriseColor), new Vector3f(), new Matrix4f());
+                        new Vector4f(ARGB.redFloat(sunriseColor), ARGB.greenFloat(sunriseColor),
+                            ARGB.blueFloat(sunriseColor), sunriseAlpha), new Vector3f(), new Matrix4f());
                 try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
                     .createRenderPass(() -> "Sunrise sunset",
                         this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
                         this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
                 {
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.SUNRISE_SUNSET));
+                    renderPass.setPipeline(RenderPipelines.SUNRISE_SUNSET);
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
                     renderPass.setVertexBuffer(0, this.sunriseVBO.slice());
@@ -965,10 +951,10 @@ public class MenuWorldRenderer {
                         this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
                         this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
                 {
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.CELESTIAL));
+                    renderPass.setPipeline(RenderPipelines.CELESTIAL);
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-                    renderPass.setUniform("Sampler0", celestialsAtlas.getTextureView(), celestialsAtlas.getSampler());
+                    renderPass.bindTexture("Sampler0", celestialsAtlas.getTextureView(), celestialsAtlas.getSampler());
                     renderPass.setVertexBuffer(0, this.sunVBO.slice());
                     renderPass.setIndexBuffer(gpuBuffer, this.quadIndices.type());
                     renderPass.drawIndexed(6, 1, 0, 0, 0);
@@ -993,10 +979,10 @@ public class MenuWorldRenderer {
                         this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
                         this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
                 {
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.CELESTIAL));
+                    renderPass.setPipeline(RenderPipelines.CELESTIAL);
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-                    renderPass.setUniform("Sampler0", celestialsAtlas.getTextureView(), celestialsAtlas.getSampler());
+                    renderPass.bindTexture("Sampler0", celestialsAtlas.getTextureView(), celestialsAtlas.getSampler());
                     renderPass.setVertexBuffer(0, this.moonVBO.slice());
                     renderPass.setIndexBuffer(gpuBuffer, this.quadIndices.type());
                     renderPass.drawIndexed(6, 1, startIndex, 0, 0);
@@ -1021,7 +1007,7 @@ public class MenuWorldRenderer {
                         this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
                         this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
                 {
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.STARS));
+                    renderPass.setPipeline(RenderPipelines.STARS);
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
                     renderPass.setVertexBuffer(0, this.starVBO.slice());
@@ -1047,7 +1033,7 @@ public class MenuWorldRenderer {
                         this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
                         this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
                 {
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.SKY));
+                    renderPass.setPipeline(RenderPipelines.SKY);
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
                     renderPass.setVertexBuffer(0, this.sky2VBO.slice());
@@ -1075,10 +1061,10 @@ public class MenuWorldRenderer {
                     this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
                     this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
             {
-                renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.END_SKY));
+                renderPass.setPipeline(RenderPipelines.END_SKY);
                 RenderSystem.bindDefaultUniforms(renderPass);
                 renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-                renderPass.setUniform("Sampler0", endSkyTexture.getTextureView(), endSkyTexture.getSampler());
+                renderPass.bindTexture("Sampler0", endSkyTexture.getTextureView(), endSkyTexture.getSampler());
                 renderPass.setVertexBuffer(0, this.endSkyVBO.slice());
                 renderPass.setIndexBuffer(indexBuffer, autoStorageIndexBuffer.type());
                 renderPass.drawIndexed(36, 1, 0, 0, 0);
@@ -1104,10 +1090,10 @@ public class MenuWorldRenderer {
                 this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
                 this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty());)
         {
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.CELESTIAL));
+            renderPass.setPipeline(RenderPipelines.CELESTIAL);
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-            renderPass.setUniform("Sampler0", celestialsAtlas.getTextureView(), celestialsAtlas.getSampler());
+            renderPass.bindTexture("Sampler0", celestialsAtlas.getTextureView(), celestialsAtlas.getSampler());
             renderPass.setVertexBuffer(0, this.endFlashVBO.slice());
             renderPass.setIndexBuffer(gpuBuffer, this.quadIndices.type());
             renderPass.drawIndexed(6, 1, 0, 0, 0);
@@ -1117,21 +1103,13 @@ public class MenuWorldRenderer {
 
     public void renderClouds(double x, double y, double z) {
         float cloudHeight = this.getValue(EnvironmentAttributes.CLOUD_HEIGHT, ClientUtils.getCurrentPartialTick());
-        Vector4fc cloudColor = this.getValue(EnvironmentAttributes.CLOUD_COLOR, ClientUtils.getCurrentPartialTick());
+        int cloudColor = this.getValue(EnvironmentAttributes.CLOUD_COLOR, ClientUtils.getCurrentPartialTick());
 
-        if (cloudColor.w() > 0 && this.mc.options.getCloudStatus() != CloudStatus.OFF) {
-            this.mc.levelRenderer.cloudRenderer().prepare(
-                ARGB.colorFromVector4f(cloudColor), this.mc.options.getCloudStatus(), cloudHeight,
-                this.mc.options.cloudRange().get(),
-                new Vec3(x, y, z), this.ticks, this.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
-            try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                () -> "Menuworld: Clouds",
-                this.mc.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
-                this.mc.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
-            {
-                // use the LevelRenderer CloudRenderer for the clouds
-                this.mc.levelRenderer.cloudRenderer().render(this.mc.options.getCloudStatus(), renderPass);
-            }
+        if (ARGB.alpha(cloudColor) > 0 && this.mc.options.getCloudStatus() != CloudStatus.OFF) {
+            // use the LevelRenderer CloudRenderer for the clouds
+            this.mc.levelRenderer.cloudRenderer()
+                .render(cloudColor, this.mc.options.getCloudStatus(), cloudHeight, this.mc.options.cloudRange().get(),
+                    new Vec3(x, y, z), this.ticks, this.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         }
     }
 
@@ -1284,20 +1262,20 @@ public class MenuWorldRenderer {
                 this.mc.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
                 this.mc.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
         {
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.WEATHER));
+            renderPass.setPipeline(RenderPipelines.WEATHER_DEPTH_WRITE);
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-            renderPass.setUniform("Sampler2", this.lightMapView,
+            renderPass.bindTexture("Sampler2", this.lightMapView,
                 RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
             renderPass.setIndexBuffer(indexBuffer, indexType);
             renderPass.setVertexBuffer(0, this.weatherBuffer.slice());
 
             // render rain
-            renderPass.setUniform("Sampler0", rainTexture.getTextureView(), rainTexture.getSampler());
+            renderPass.bindTexture("Sampler0", rainTexture.getTextureView(), rainTexture.getSampler());
             renderPass.drawIndexed(rainSegments.size() * 6, 1, 0, 0, 0);
 
             // render snow
-            renderPass.setUniform("Sampler0", snowTexture.getTextureView(), snowTexture.getSampler());
+            renderPass.bindTexture("Sampler0", snowTexture.getTextureView(), snowTexture.getSampler());
             renderPass.drawIndexed(snowSegments.size() * 6, 1, rainSegments.size() * 6, 0, 0);
         }
     }
@@ -1355,11 +1333,11 @@ public class MenuWorldRenderer {
         return this.getValue(EnvironmentAttributes.STAR_BRIGHTNESS, ClientUtils.getCurrentPartialTick());
     }
 
-    public Vector3fc getSkyColor() {
+    public int getSkyColor() {
         return this.getValue(EnvironmentAttributes.SKY_COLOR, ClientUtils.getCurrentPartialTick());
     }
 
-    public Vector3fc getFogColor() {
+    public int getFogColor() {
         return this.getValue(EnvironmentAttributes.FOG_COLOR, ClientUtils.getCurrentPartialTick());
     }
 
@@ -1624,13 +1602,10 @@ public class MenuWorldRenderer {
 			*/
             float nightVision = 0.0f;
 
-            Vector3fc blockLightTint = getValue(EnvironmentAttributes.BLOCK_LIGHT_TINT,
-                ClientUtils.getCurrentPartialTick());
-            Vector3fc skylightColor = getValue(EnvironmentAttributes.SKY_LIGHT_COLOR,
-                ClientUtils.getCurrentPartialTick());
-            Vector3fc ambientColor = getValue(EnvironmentAttributes.AMBIENT_LIGHT_COLOR,
-                ClientUtils.getCurrentPartialTick());
-            Vector3fc nightVisionColor = getValue(EnvironmentAttributes.NIGHT_VISION_COLOR,
+            int blockLightTint = getValue(EnvironmentAttributes.BLOCK_LIGHT_TINT, ClientUtils.getCurrentPartialTick());
+            int skylightColor = getValue(EnvironmentAttributes.SKY_LIGHT_COLOR, ClientUtils.getCurrentPartialTick());
+            int ambientColor = getValue(EnvironmentAttributes.AMBIENT_LIGHT_COLOR, ClientUtils.getCurrentPartialTick());
+            int nightVisionColor = getValue(EnvironmentAttributes.NIGHT_VISION_COLOR,
                 ClientUtils.getCurrentPartialTick());
             try (GpuBufferSlice.MappedView buffer = this.lightMapUbo.currentBuffer().map(false, true)) {
                 Std140Builder.intoBuffer(buffer.data())
@@ -1640,16 +1615,16 @@ public class MenuWorldRenderer {
                     .putFloat(0F) // darkness factor
                     .putFloat(0F) // boss darkenworld factor
                     .putFloat(Math.max(0.0F, this.mc.options.gamma().get().floatValue()))
-                    .putVec3(blockLightTint)
-                    .putVec3(skylightColor)
-                    .putVec3(ambientColor)
-                    .putVec3(nightVisionColor);
+                    .putVec3(ARGB.vector3fFromRGB24(blockLightTint))
+                    .putVec3(ARGB.vector3fFromRGB24(skylightColor))
+                    .putVec3(ARGB.vector3fFromRGB24(ambientColor))
+                    .putVec3(ARGB.vector3fFromRGB24(nightVisionColor));
             }
 
             try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
                 .createRenderPass(() -> "Menuworld Lightmap", this.lightMapView, Optional.empty()))
             {
-                renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.LIGHTMAP));
+                renderPass.setPipeline(RenderPipelines.LIGHTMAP);
                 RenderSystem.bindDefaultUniforms(renderPass);
                 renderPass.setUniform("LightmapInfo", this.lightMapUbo.currentBuffer());
                 renderPass.draw(3, 1, 0, 0);
@@ -1663,11 +1638,11 @@ public class MenuWorldRenderer {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             ByteBuffer data = Std140Builder.onStack(stack, GlobalSettingsUniform.UBO_SIZE)
                 .putIVec3(0, 0, 0)
-                .putFloat(this.mc.options.glintStrength().get().floatValue())
                 .putVec3(0F, 0F, 0F)
+                .putVec2(this.mc.getWindow().getWidth(), this.mc.getWindow().getHeight())
+                .putFloat(this.mc.options.glintStrength().get().floatValue())
                 .putFloat(
                     ((this.ticks % 24000L) + this.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) / 24000.0F)
-                .putVec2(this.mc.getWindow().getWidth(), this.mc.getWindow().getHeight())
                 .putInt(0)
                 .putInt(this.mc.options.textureFiltering().get() == TextureFilteringMethod.RGSS ? 1 : 0)
                 .get();
@@ -1886,7 +1861,7 @@ public class MenuWorldRenderer {
         private void updateSurfaceFog() {
             float f = 0.25F + 0.75F * (float) this.menuWorldRenderer.renderDistanceChunks / 32.0F;
             f = 1.0F - (float) Math.pow(f, 0.25);
-            int skyColor = ARGB.colorFromVector3f(this.menuWorldRenderer.getSkyColor());
+            int skyColor = this.menuWorldRenderer.getSkyColor();
 
             if (OptifineHelper.isOptifineLoaded()) {
                 if (this.menuWorldRenderer.blockAccess.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD) {
@@ -1902,7 +1877,7 @@ public class MenuWorldRenderer {
             float skyRed = ARGB.redFloat(skyColor);
             float skyGreen = ARGB.greenFloat(skyColor);
             float skyBlue = ARGB.blueFloat(skyColor);
-            int fogColor = ARGB.colorFromVector3f(this.menuWorldRenderer.getFogColor());
+            int fogColor = this.menuWorldRenderer.getFogColor();
 
             if (OptifineHelper.isOptifineLoaded()) {
                 Vec3 color = new Vec3(ARGB.vector3fFromRGB24(skyColor));
@@ -1932,17 +1907,18 @@ public class MenuWorldRenderer {
                 }
 
                 if (f5 > 0.0F) {
-                    Vector4fc sunriseColor = null;
+                    int sunriseColor = 0;
                     try {
                         sunriseColor = this.menuWorldRenderer.getValue(EnvironmentAttributes.SUNRISE_SUNSET_COLOR,
                             ClientUtils.getCurrentPartialTick());
                     } catch (Exception ignore) {}
 
-                    if (sunriseColor != null && sunriseColor.w() > 0) {
-                        f5 = f5 * sunriseColor.w();
-                        this.fogColor.x = this.fogColor.x * (1.0F - f5) + sunriseColor.x() * f5;
-                        this.fogColor.y = this.fogColor.y * (1.0F - f5) + sunriseColor.y() * f5;
-                        this.fogColor.z = this.fogColor.z * (1.0F - f5) + sunriseColor.z() * f5;
+                    if (ARGB.alphaFloat(sunriseColor) > 0) {
+                        f5 = f5 * ARGB.alphaFloat(sunriseColor);
+                        this.fogColor.x = this.fogColor.x * (1.0F - f5) + ARGB.redFloat(sunriseColor) * f5;
+                        this.fogColor.y =
+                            this.fogColor.y * (1.0F - f5) + ARGB.greenFloat(sunriseColor) * f5;
+                        this.fogColor.z = this.fogColor.z * (1.0F - f5) + ARGB.blueFloat(sunriseColor) * f5;
                     }
                 }
             }
@@ -1972,8 +1948,8 @@ public class MenuWorldRenderer {
 
         private void updateWaterFog() {
             long currentTime = Util.getMillis();
-            int waterFogColor = ARGB.colorFromVector3f(this.menuWorldRenderer.getValue(
-                EnvironmentAttributes.WATER_FOG_COLOR, ClientUtils.getCurrentPartialTick()));
+            int waterFogColor = this.menuWorldRenderer.getValue(
+                EnvironmentAttributes.WATER_FOG_COLOR, ClientUtils.getCurrentPartialTick());
 
             if (this.biomeChangedTime < 0L) {
                 this.targetBiomeFog = waterFogColor;

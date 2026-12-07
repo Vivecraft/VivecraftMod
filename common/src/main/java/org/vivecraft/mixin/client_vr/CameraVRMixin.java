@@ -158,13 +158,6 @@ public abstract class CameraVRMixin {
         }
     }
 
-    @Inject(method = "getCameraEntityPartialTicks", at = @At("HEAD"), cancellable = true)
-    private void vivecraft$mainMenuPartialTicks(DeltaTracker deltaTracker, CallbackInfoReturnable<Float> cir) {
-        if (this.level == null) {
-            cir.setReturnValue(deltaTracker.getGameTimeDeltaPartialTick(true));
-        }
-    }
-
     @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isSpectator()Z"))
     private boolean vivecraft$nullcheck(LocalPlayer instance, Operation<Boolean> original) {
         return instance != null && original.call(instance);

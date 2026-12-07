@@ -381,7 +381,7 @@ public class VRPlayerModel extends PlayerModel {
         }
 
         if (ClientDataHolderVR.getInstance().vrSettings.playerArmAnim && applyAttackAnim) {
-            ModelUtils.swingAnimation(data.attackArm(), renderState.swingAnimation, data.isMainPlayer(), tempM, tempV);
+            ModelUtils.swingAnimation(data.attackArm(), renderState.attackTime, data.isMainPlayer(), tempM, tempV);
             arm.x -= tempV.x;
             arm.y -= tempV.y;
             arm.z += tempV.z;
@@ -411,7 +411,7 @@ public class VRPlayerModel extends PlayerModel {
         arm.setPos(tempV.x, tempV.y, tempV.z);
 
         if (ClientDataHolderVR.getInstance().vrSettings.playerArmAnim && applyAttackAnim) {
-            ModelUtils.swingAnimation(arm, data.attackArm(), 2F * data.armScale(), renderState.swingAnimation,
+            ModelUtils.swingAnimation(arm, data.attackArm(), 2F * data.armScale(), renderState.attackTime,
                 data.isMainPlayer(), tempM, tempV, tempV2);
         }
 
@@ -499,12 +499,13 @@ public class VRPlayerModel extends PlayerModel {
     protected void doAttackAnim(AvatarRenderState avatarRenderState, HumanoidArm side, PoseStack poseStack) {
         ClientVRPlayers.RotInfo rotInfo = ((EntityRenderStateExtension) avatarRenderState).vivecraft$getRotInfo();
 
-        if (rotInfo != null && avatarRenderState.swingAnimation > 0F && avatarRenderState.currentSwing != null) {
+        if (rotInfo != null && avatarRenderState.attackTime > 0F) {
             // we ignore the vanilla main arm setting
-            HumanoidArm attackArm = avatarRenderState.currentSwing.hand().asArm(avatarRenderState.mainArm);
-            if (side == attackArm) {
+            if (side ==
+                (rotInfo.leftHanded ? avatarRenderState.attackArm.getOpposite() : avatarRenderState.attackArm))
+            {
                 poseStack.translate(0.0F, 0.5F, 0.0F);
-                poseStack.rotate(Axis.XP.rotation(Mth.sin(avatarRenderState.swingAnimation * Mth.PI)));
+                poseStack.mulPose(Axis.XP.rotation(Mth.sin(avatarRenderState.attackTime * Mth.PI)));
                 poseStack.translate(0.0F, -0.5F, 0.0F);
             }
         }

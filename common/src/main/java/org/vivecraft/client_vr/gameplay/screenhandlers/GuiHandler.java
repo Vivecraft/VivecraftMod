@@ -19,8 +19,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.*;
-import org.lwjgl.sdl.SDLMouse;
-import org.lwjgl.sdl.SDLScancode;
+import org.lwjgl.glfw.GLFW;
 import org.vivecraft.api.client.data.CloseKeyboardContext;
 import org.vivecraft.client.VivecraftVRMod;
 import org.vivecraft.client_vr.ClientDataHolderVR;
@@ -58,25 +57,25 @@ public class GuiHandler {
     private static boolean LAST_PRESSED_ALT;
 
     public static final KeyMapping KEY_LEFT_CLICK = new KeyMapping("vivecraft.key.guiLeftClick",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
     public static final KeyMapping KEY_RIGHT_CLICK = new KeyMapping("vivecraft.key.guiRightClick",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
     public static final KeyMapping KEY_MIDDLE_CLICK = new KeyMapping("vivecraft.key.guiMiddleClick",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
     public static final KeyMapping KEY_SHIFT = new KeyMapping("vivecraft.key.guiShift",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
     public static final KeyMapping KEY_CTRL = new KeyMapping("vivecraft.key.guiCtrl",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
     public static final KeyMapping KEY_ALT = new KeyMapping("vivecraft.key.guiAlt",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
     public static final KeyMapping KEY_SCROLL_UP = new KeyMapping("vivecraft.key.guiScrollUp",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
     public static final KeyMapping KEY_SCROLL_DOWN = new KeyMapping("vivecraft.key.guiScrollDown",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
     public static final KeyMapping KEY_SCROLL_AXIS = new KeyMapping("vivecraft.key.guiScrollAxis",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
     public static final HandedKeyBinding KEY_KEYBOARD_CLICK = new HandedKeyBinding("vivecraft.key.keyboardClick",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryKeyboard)
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryKeyboard)
     {
         @Override
         public boolean isPriorityOnController(ControllerType type) {
@@ -88,7 +87,7 @@ public class GuiHandler {
         }
     };
     public static final HandedKeyBinding KEY_KEYBOARD_SHIFT = new HandedKeyBinding("vivecraft.key.keyboardShift",
-        SDLScancode.SDL_SCANCODE_UNKNOWN, VivecraftVRMod.INSTANCE.categoryKeyboard)
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryKeyboard)
     {
         @Override
         public boolean isPriorityOnController(ControllerType type) {
@@ -303,61 +302,61 @@ public class GuiHandler {
 
         // LMB
         if (KEY_LEFT_CLICK.consumeClick() && MC.gui.screen() != null && mouseValid) {
-            InputSimulator.pressMouse(SDLMouse.SDL_BUTTON_LEFT);
+            InputSimulator.pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             LAST_PRESSED_LEFT_CLICK = true;
         }
         if (!KEY_LEFT_CLICK.isDown() && LAST_PRESSED_LEFT_CLICK) {
-            InputSimulator.releaseMouse(SDLMouse.SDL_BUTTON_LEFT);
+            InputSimulator.releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
             LAST_PRESSED_LEFT_CLICK = false;
         }
 
         // RMB
         if (KEY_RIGHT_CLICK.consumeClick() && MC.gui.screen() != null && mouseValid) {
-            InputSimulator.pressMouse(SDLMouse.SDL_BUTTON_RIGHT);
+            InputSimulator.pressMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             LAST_PRESSED_RIGHT_CLICK = true;
         }
         if (!KEY_RIGHT_CLICK.isDown() && LAST_PRESSED_RIGHT_CLICK) {
-            InputSimulator.releaseMouse(SDLMouse.SDL_BUTTON_RIGHT);
+            InputSimulator.releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             LAST_PRESSED_RIGHT_CLICK = false;
         }
 
         // MMB
         if (KEY_MIDDLE_CLICK.consumeClick() && MC.gui.screen() != null && mouseValid) {
-            InputSimulator.pressMouse(SDLMouse.SDL_BUTTON_MIDDLE);
+            InputSimulator.pressMouse(GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
             LAST_PRESSED_MIDDLE_CLICK = true;
         }
         if (!KEY_MIDDLE_CLICK.isDown() && LAST_PRESSED_MIDDLE_CLICK) {
-            InputSimulator.releaseMouse(SDLMouse.SDL_BUTTON_MIDDLE);
+            InputSimulator.releaseMouse(GLFW.GLFW_MOUSE_BUTTON_MIDDLE);
             LAST_PRESSED_MIDDLE_CLICK = false;
         }
 
         // Shift
         if (KEY_SHIFT.consumeClick() && MC.gui.screen() != null) {
-            InputSimulator.pressKey(SDLScancode.SDL_SCANCODE_LSHIFT);
+            InputSimulator.pressKey(GLFW.GLFW_KEY_LEFT_SHIFT);
             LAST_PRESSED_SHIFT = true;
         }
         if (!KEY_SHIFT.isDown() && LAST_PRESSED_SHIFT) {
-            InputSimulator.releaseKey(SDLScancode.SDL_SCANCODE_LSHIFT);
+            InputSimulator.releaseKey(GLFW.GLFW_KEY_LEFT_SHIFT);
             LAST_PRESSED_SHIFT = false;
         }
 
         // Crtl
         if (KEY_CTRL.consumeClick() && MC.gui.screen() != null) {
-            InputSimulator.pressKey(SDLScancode.SDL_SCANCODE_LCTRL);
+            InputSimulator.pressKey(GLFW.GLFW_KEY_LEFT_CONTROL);
             LAST_PRESSED_CRTL = true;
         }
         if (!KEY_CTRL.isDown() && LAST_PRESSED_CRTL) {
-            InputSimulator.releaseKey(SDLScancode.SDL_SCANCODE_LCTRL);
+            InputSimulator.releaseKey(GLFW.GLFW_KEY_LEFT_CONTROL);
             LAST_PRESSED_CRTL = false;
         }
 
         // Alt
         if (KEY_ALT.consumeClick() && MC.gui.screen() != null) {
-            InputSimulator.pressKey(SDLScancode.SDL_SCANCODE_LALT);
+            InputSimulator.pressKey(GLFW.GLFW_KEY_LEFT_ALT);
             LAST_PRESSED_ALT = true;
         }
         if (!KEY_ALT.isDown() && LAST_PRESSED_ALT) {
-            InputSimulator.releaseKey(SDLScancode.SDL_SCANCODE_LALT);
+            InputSimulator.releaseKey(GLFW.GLFW_KEY_LEFT_ALT);
             LAST_PRESSED_ALT = false;
         }
 
