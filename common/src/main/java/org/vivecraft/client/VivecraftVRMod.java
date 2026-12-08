@@ -157,8 +157,6 @@ public class VivecraftVRMod {
         GLFW.GLFW_KEY_I, this.categoryDebug);
     public final KeyMapping keyDumpTextures = new KeyMapping("vivecraft.key.vanillaDebugDumpDynamicTextures",
         GLFW.GLFW_KEY_S, this.categoryDebug);
-    public final KeyMapping keyDumpVersion = new KeyMapping("vivecraft.key.vanillaDebugDumpVersion",
-        GLFW.GLFW_KEY_V, this.categoryDebug);
     public final KeyMapping keyFocusPause = new KeyMapping("vivecraft.key.vanillaDebugFocusPause",
         GLFW.GLFW_KEY_P, this.categoryDebug);
     public final KeyMapping keyFpsChart = new KeyMapping("vivecraft.key.vanillaDebugFpsCharts",
@@ -257,7 +255,6 @@ public class VivecraftVRMod {
             this.vanillaDebugBindingSet.add(this.keyCopyPosition);
             this.vanillaDebugBindingSet.add(this.keyCopyData);
             this.vanillaDebugBindingSet.add(this.keyDumpTextures);
-            this.vanillaDebugBindingSet.add(this.keyDumpVersion);
             this.vanillaDebugBindingSet.add(this.keyFocusPause);
             this.vanillaDebugBindingSet.add(this.keyFpsChart);
             this.vanillaDebugBindingSet.add(this.keyNetworkChart);
