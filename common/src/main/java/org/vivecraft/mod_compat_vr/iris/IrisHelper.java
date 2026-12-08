@@ -32,13 +32,6 @@ public class IrisHelper {
     private static Method ShaderStorageBufferHolder_setupBuffers;
     private static RenderPass lastSSBOPass;
 
-    private static Method IrisPipelines_assignPipeline;
-    private static Object ShaderKey_ENTITIES_SOLID;
-    private static Object ShaderKey_ENTITIES_CUTOUT;
-    private static Object ShaderKey_ENTITIES_TRANSLUCENT;
-    private static Object ShaderKey_TEXTURED_COLOR;
-    private static Object ShaderKey_BASIC_COLOR;
-
     // Iris vulkan resets the texture state differently
     // pre vulkan support
     private static Method PipelineManager_resetTextureState;
@@ -336,7 +329,6 @@ public class IrisHelper {
                 }
             }
             try {
-            try {
                 // pre vulkan support
                 PipelineManager_resetTextureState = pipelineManager.getDeclaredMethod("resetTextureState");
                 PipelineManager_resetTextureState.setAccessible(true);
@@ -350,7 +342,7 @@ public class IrisHelper {
                     VRSettings.LOGGER.error("Vivecraft: Failed to initialize Iris vulkan combat", e);
                 }
             }
-        } catch (ClassNotFoundException | NoSuchMethodException | NoSuchFieldException | IllegalAccessException e) {
+        } catch (ClassNotFoundException | NoSuchMethodException e) {
             INIT_FAILED = true;
             VRSettings.LOGGER.error("Vivecraft: Failed to initialize Iris compat", e);
         }
