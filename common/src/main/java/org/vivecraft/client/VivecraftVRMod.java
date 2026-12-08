@@ -1,5 +1,6 @@
 package org.vivecraft.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -26,6 +27,8 @@ public class VivecraftVRMod {
 
     // dummy keybinds that activate hardcoded vanilla debug features
     private Set<KeyMapping> vanillaDebugBindingSet;
+    // override map, since these debug keybinds would block regular inputs
+    private final Map<KeyMapping, Integer> vanillaDebugKeyOverride = new HashMap<>();
 
     private Set<KeyMapping> vanillaBindingSet;
 
@@ -132,55 +135,70 @@ public class VivecraftVRMod {
         GLFW.GLFW_KEY_UNKNOWN, KeyMapping.CATEGORY_MOVEMENT);
 
     // vanilla debug keys that are not rebindable
-    public final KeyMapping keyChunkSectionPaths = new KeyMapping("vivecraft.key.vanillaDebugChunkSectionPaths",
-        GLFW.GLFW_KEY_E, this.categoryDebug);
-    public final KeyMapping keyToggleFog = new KeyMapping("vivecraft.key.vanillaDebugToggleFog",
-        GLFW.GLFW_KEY_F, this.categoryDebug);
-    public final KeyMapping keySmartCull = new KeyMapping("vivecraft.key.vanillaDebugSmartCull",
-        GLFW.GLFW_KEY_L, this.categoryDebug);
-    public final KeyMapping keyChunkSectionOctree = new KeyMapping("vivecraft.key.vanillaDebugChunkSectionOctree",
-        GLFW.GLFW_KEY_O, this.categoryDebug);
-    public final KeyMapping keyCaptureFrustum = new KeyMapping("vivecraft.key.vanillaDebugCaptureFrustum",
-        GLFW.GLFW_KEY_U, this.categoryDebug);
-    public final KeyMapping keyChunkSectionVisibility = new KeyMapping(
-        "vivecraft.key.vanillaDebugChunkSectionVisibility",
-        GLFW.GLFW_KEY_V, this.categoryDebug);
-    public final KeyMapping keyWireFrame = new KeyMapping("vivecraft.key.vanillaDebugWireFrame",
-        GLFW.GLFW_KEY_W, this.categoryDebug);
+    public final KeyMapping keyChunkSectionPaths = addOverrideFor(GLFW.GLFW_KEY_E,
+        new KeyMapping("vivecraft.key.vanillaDebugChunkSectionPaths", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyToggleFog = addOverrideFor(GLFW.GLFW_KEY_F,
+        new KeyMapping("vivecraft.key.vanillaDebugToggleFog", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keySmartCull = addOverrideFor(GLFW.GLFW_KEY_L,
+        new KeyMapping("vivecraft.key.vanillaDebugSmartCull", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyChunkSectionOctree = addOverrideFor(GLFW.GLFW_KEY_O,
+        new KeyMapping("vivecraft.key.vanillaDebugChunkSectionOctree", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyCaptureFrustum = addOverrideFor(GLFW.GLFW_KEY_U,
+        new KeyMapping("vivecraft.key.vanillaDebugCaptureFrustum", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyChunkSectionVisibility = addOverrideFor(GLFW.GLFW_KEY_V,
+        new KeyMapping("vivecraft.key.vanillaDebugChunkSectionVisibility", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyWireFrame = addOverrideFor(GLFW.GLFW_KEY_W,
+        new KeyMapping("vivecraft.key.vanillaDebugWireFrame", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
 
     // vanilla debug keys that are not rebindable
-    public final KeyMapping keyClearChat = new KeyMapping("vivecraft.key.vanillaDebugClearChat",
-        GLFW.GLFW_KEY_D, this.categoryDebug);
-    public final KeyMapping keyCopyPosition = new KeyMapping("vivecraft.key.vanillaDebugCopyLocation",
-        GLFW.GLFW_KEY_C, this.categoryDebug);
-    public final KeyMapping keyCopyData = new KeyMapping("vivecraft.key.vanillaDebugCopyRecreateCommand",
-        GLFW.GLFW_KEY_I, this.categoryDebug);
-    public final KeyMapping keyDumpTextures = new KeyMapping("vivecraft.key.vanillaDebugDumpDynamicTextures",
-        GLFW.GLFW_KEY_S, this.categoryDebug);
-    public final KeyMapping keyFocusPause = new KeyMapping("vivecraft.key.vanillaDebugFocusPause",
-        GLFW.GLFW_KEY_P, this.categoryDebug);
-    public final KeyMapping keyFpsChart = new KeyMapping("vivecraft.key.vanillaDebugFpsCharts",
-        GLFW.GLFW_KEY_2, this.categoryDebug);
-    public final KeyMapping keyNetworkChart = new KeyMapping("vivecraft.key.vanillaDebugNetworkCharts",
-        GLFW.GLFW_KEY_3, this.categoryDebug);
-    public final KeyMapping keyOverlay = new KeyMapping("vivecraft.key.vanillaDebugOverlay",
-        GLFW.GLFW_KEY_F3, this.categoryDebug);
-    public final KeyMapping keyProfiling = new KeyMapping("vivecraft.key.vanillaDebugProfiling",
-        GLFW.GLFW_KEY_L, this.categoryDebug);
-    public final KeyMapping keyProfileChart = new KeyMapping("vivecraft.key.vanillaDebugProfilingChart",
-        GLFW.GLFW_KEY_1, this.categoryDebug);
-    public final KeyMapping keyReloadChunks = new KeyMapping("vivecraft.key.vanillaDebugReloadChunk",
-        GLFW.GLFW_KEY_A, this.categoryDebug);
-    public final KeyMapping keyReloadResourcepacks = new KeyMapping("vivecraft.key.vanillaDebugReloadResourcePacks",
-        GLFW.GLFW_KEY_T, this.categoryDebug);
-    public final KeyMapping keyAdvancedTooltips = new KeyMapping("vivecraft.key.vanillaDebugShowAdvancedTooltips",
-        GLFW.GLFW_KEY_H, this.categoryDebug);
-    public final KeyMapping keyChunkBorders = new KeyMapping("vivecraft.key.vanillaDebugShowChunkBorders",
-        GLFW.GLFW_KEY_G, this.categoryDebug);
-    public final KeyMapping keyShowHitboxes = new KeyMapping("vivecraft.key.vanillaDebugShowHitboxes",
-        GLFW.GLFW_KEY_B, this.categoryDebug);
-    public final KeyMapping keySpectate = new KeyMapping("vivecraft.key.vanillaDebugSpectate",
-        GLFW.GLFW_KEY_N, this.categoryDebug);
+    public final KeyMapping keyClearChat = addOverrideFor(GLFW.GLFW_KEY_D,
+        new KeyMapping("vivecraft.key.vanillaDebugClearChat", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyCopyPosition = addOverrideFor(GLFW.GLFW_KEY_C,
+        new KeyMapping("vivecraft.key.vanillaDebugCopyLocation", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyCopyData = addOverrideFor(GLFW.GLFW_KEY_I,
+        new KeyMapping("vivecraft.key.vanillaDebugCopyRecreateCommand", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyDumpTextures = addOverrideFor(GLFW.GLFW_KEY_S,
+        new KeyMapping("vivecraft.key.vanillaDebugDumpDynamicTextures", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyDumpVersion = addOverrideFor(GLFW.GLFW_KEY_V,
+        new KeyMapping("vivecraft.key.vanillaDebugDumpVersion", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyFocusPause = addOverrideFor(GLFW.GLFW_KEY_P,
+        new KeyMapping("vivecraft.key.vanillaDebugFocusPause", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyFpsChart = addOverrideFor(GLFW.GLFW_KEY_2,
+        new KeyMapping("vivecraft.key.vanillaDebugFpsCharts", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyNetworkChart = addOverrideFor(GLFW.GLFW_KEY_3,
+        new KeyMapping("vivecraft.key.vanillaDebugNetworkCharts", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyOverlay = addOverrideFor(GLFW.GLFW_KEY_F3,
+        new KeyMapping("vivecraft.key.vanillaDebugOverlay", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyProfiling = addOverrideFor(GLFW.GLFW_KEY_L,
+        new KeyMapping("vivecraft.key.vanillaDebugProfiling", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyProfileChart = addOverrideFor(GLFW.GLFW_KEY_1,
+        new KeyMapping("vivecraft.key.vanillaDebugProfilingChart", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyReloadChunks = addOverrideFor(GLFW.GLFW_KEY_A,
+        new KeyMapping("vivecraft.key.vanillaDebugReloadChunk", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyReloadResourcepacks = addOverrideFor(GLFW.GLFW_KEY_T,
+        new KeyMapping("vivecraft.key.vanillaDebugReloadResourcePacks", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyAdvancedTooltips = addOverrideFor(GLFW.GLFW_KEY_H,
+        new KeyMapping("vivecraft.key.vanillaDebugShowAdvancedTooltips", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyChunkBorders = addOverrideFor(GLFW.GLFW_KEY_G,
+        new KeyMapping("vivecraft.key.vanillaDebugShowChunkBorders", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keyShowHitboxes = addOverrideFor(GLFW.GLFW_KEY_B,
+        new KeyMapping("vivecraft.key.vanillaDebugShowHitboxes", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+    public final KeyMapping keySpectate = addOverrideFor(GLFW.GLFW_KEY_N,
+        new KeyMapping("vivecraft.key.vanillaDebugSpectate", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
+
+    private KeyMapping addOverrideFor(int override, KeyMapping keyMapping) {
+        this.vanillaDebugKeyOverride.put(keyMapping, override);
+        return keyMapping;
+    }
+
+    public InputConstants.Key getOverrideFor(KeyMapping keyMapping) {
+        Integer keyCode = this.vanillaDebugKeyOverride.get(keyMapping);
+        if (keyCode != null && keyCode != GLFW.GLFW_KEY_UNKNOWN) {
+            return InputConstants.Type.KEYSYM.getOrCreate(keyCode);
+        } else {
+            return keyMapping.key;
+        }
+    }
 
     /**
      * initializes the Vivecraft KeyMapping sets, if they aren't set yet
