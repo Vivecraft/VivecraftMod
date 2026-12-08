@@ -466,9 +466,10 @@ public class VRInputAction {
      * if the KeyMapping has a modifier key also presses that
      */
     private void pressKey() {
-        InputConstants.Key key = this.keyBinding.key;
+        InputConstants.Key key = VivecraftVRMod.INSTANCE.getOverrideFor(this.keyBinding);
 
-        if (this.keyBinding.getCategory() == VivecraftVRMod.INSTANCE.categoryDebug) {
+        if (this.keyBinding.getCategory().equals(VivecraftVRMod.INSTANCE.categoryDebug)) {
+            key = VivecraftVRMod.INSTANCE.getOverrideFor(this.keyBinding);
             if (this.keyBinding != VivecraftVRMod.INSTANCE.keyOverlay) {
                 // also press the debug modifier
                 MCVR.get().getInputAction(VivecraftVRMod.INSTANCE.keyOverlay).pressBinding();
@@ -503,7 +504,8 @@ public class VRInputAction {
     public void unpressKey() {
         InputConstants.Key key = this.keyBinding.key;
 
-        if (this.keyBinding.getCategory() == VivecraftVRMod.INSTANCE.categoryDebug) {
+        if (this.keyBinding.getCategory().equals(VivecraftVRMod.INSTANCE.categoryDebug)) {
+            key = VivecraftVRMod.INSTANCE.getOverrideFor(this.keyBinding);
             if (this.keyBinding != VivecraftVRMod.INSTANCE.keyOverlay) {
                 // also unpress the debug modifier
                 MCVR.get().getInputAction(VivecraftVRMod.INSTANCE.keyOverlay).unpressBinding(2);
