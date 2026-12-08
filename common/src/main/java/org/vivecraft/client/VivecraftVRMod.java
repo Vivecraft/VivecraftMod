@@ -163,7 +163,7 @@ public class VivecraftVRMod {
             this.userKeyBindingSet = new LinkedHashSet<>();
             this.hiddenKeyBindingSet = new LinkedHashSet<>();
             this.allKeyBindingSet = new LinkedHashSet<>();
-            this.vanillaDebugBindingSet = new HashSet<>();
+            this.vanillaDebugBindingSet = new LinkedHashSet<>();
 
             this.userKeyBindingSet.add(this.keyRotateLeft);
             this.userKeyBindingSet.add(this.keyRotateRight);
