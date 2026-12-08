@@ -19,7 +19,9 @@ public class KeymappingSelectionScreen extends GuiSelectionListScreen<KeyMapping
         super(title, lastScreen,
             () -> VivecraftVRMod.INSTANCE.getNonHiddenKeybinds().stream().sorted().toList(),
             key -> Component.translatable(key.getName()),
-            key -> key.getCategory().id().toLanguageKey("key.category"),
+            key -> key.getCategory().id().getNamespace().equals("vivecraft") ?
+                key.getCategory().id().toLanguageKey() :
+                key.getCategory().id().toLanguageKey("key.category"),
             consumer,
             true, false, null);
     }
