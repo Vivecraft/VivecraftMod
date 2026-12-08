@@ -159,8 +159,6 @@ public class VivecraftVRMod {
         new KeyMapping("vivecraft.key.vanillaDebugCopyRecreateCommand", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
     public final KeyMapping keyDumpTextures = addOverrideFor(GLFW.GLFW_KEY_S,
         new KeyMapping("vivecraft.key.vanillaDebugDumpDynamicTextures", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
-    public final KeyMapping keyDumpVersion = addOverrideFor(GLFW.GLFW_KEY_V,
-        new KeyMapping("vivecraft.key.vanillaDebugDumpVersion", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
     public final KeyMapping keyFocusPause = addOverrideFor(GLFW.GLFW_KEY_P,
         new KeyMapping("vivecraft.key.vanillaDebugFocusPause", GLFW.GLFW_KEY_UNKNOWN, this.categoryDebug));
     public final KeyMapping keyFpsChart = addOverrideFor(GLFW.GLFW_KEY_2,
