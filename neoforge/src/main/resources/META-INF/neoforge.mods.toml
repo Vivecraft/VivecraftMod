@@ -37,6 +37,8 @@ side = "BOTH"
 [[mixins]]
 config = "vivecraft.mixins.json"
 [[mixins]]
+config = "vivecraft.lwjgl.mixins.json"
+[[mixins]]
 config = "vivecraft.neoforge.mixins.json"
 
 [[mixins]]
