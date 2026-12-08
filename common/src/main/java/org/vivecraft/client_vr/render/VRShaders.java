@@ -128,16 +128,6 @@ public class VRShaders {
         .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/end_gateway_vr"))
         .withShaderDefine("PORTAL_LAYERS", 16).build();
 
-    // panorama with alpha color mask
-    public static final RenderPipeline SOLID_PANORAMA = RenderPipeline.builder(
-            RenderPipelines.MATRICES_PROJECTION_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/panorama"))
-        .withVertexShader("core/panorama")
-        .withFragmentShader("core/panorama")
-        .withSampler(CORE_TEXTURE_SAMPLER)
-        .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
-        .withVertexFormat(DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS).build();
-
     public static final RenderPipeline GUI_TEXTURED = RenderPipeline.builder(
             RenderPipelines.GUI_TEXTURED_SNIPPET)
         .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/gui_textured_vr"))
@@ -165,8 +155,6 @@ public class VRShaders {
         .withColorTargetState(new ColorTargetState(new BlendFunction(SourceFactor.ONE_MINUS_DST_COLOR, DestFactor.ZERO,
             SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA))).build();
 
-    // all those NO_DEPTH_TEST should be ALWAYS_DEPTH_TEST, to also be able to write depth
-    // but 1.21.5 doesn't have that
     public static final RenderPipeline CROSSHAIR_WORLD_ALWAYS = RenderPipeline.builder(ENTITY_SNIPPET)
         .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/crosshair_world_always_vr"))
         .withColorTargetState(new ColorTargetState(new BlendFunction(SourceFactor.ONE_MINUS_DST_COLOR, DestFactor.ZERO,

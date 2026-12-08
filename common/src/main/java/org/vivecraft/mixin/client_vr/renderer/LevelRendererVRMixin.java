@@ -190,10 +190,12 @@ public abstract class LevelRendererVRMixin implements ResourceManagerReloadListe
     private void vivecraft$interactOutline(LevelRenderState levelRenderState, PoseStack poseStack, boolean sort) {
         if (RenderPassType.isVanilla()) return;
 
-        Profiler.get().popPush("interact outline");
+        Profiler.get().push("interact outline");
         if (OptifineHelper.isOptifineLoaded() && OptifineHelper.isShaderActive()) {
             OptifineHelper.beginOutlineShader();
         }
+
+        Vec3 cameraPos = levelRenderState.cameraRenderState.pos;
 
         BlockOutlineRenderState[] outlines = ((LevelRenderStateExtension) levelRenderState).vivecraft$getInteractOutlineStates();
 
@@ -209,6 +211,7 @@ public abstract class LevelRendererVRMixin implements ResourceManagerReloadListe
                         0x66FFFFFF,
                         Minecraft.getInstance().getWindow().getAppropriateLineWidth());
                 }
+                poseStack.popPose();
             }
         }
         this.renderBuffers.bufferSource().endBatch(RenderTypes.lines());

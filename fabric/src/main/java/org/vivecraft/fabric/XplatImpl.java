@@ -11,6 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
+import org.lwjgl.glfw.GLFW;
 import org.vivecraft.Xloader;
 import org.vivecraft.Xplat;
 import org.vivecraft.common.network.packet.c2s.VivecraftPayloadC2S;
@@ -61,7 +62,7 @@ public class XplatImpl implements Xplat {
 
     @Override
     public int getKeyModifierKey(KeyMapping keyMapping) {
-        return -1;
+        return GLFW.GLFW_KEY_UNKNOWN;
     }
 
     @Override

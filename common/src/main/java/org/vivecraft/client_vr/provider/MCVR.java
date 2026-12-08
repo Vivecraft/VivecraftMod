@@ -26,7 +26,7 @@ import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.QuaternionfHistory;
 import org.vivecraft.client_vr.VRData;
 import org.vivecraft.client_vr.Vector3fHistory;
-import org.vivecraft.client_vr.extensions.GuiExtension;
+import org.vivecraft.client_vr.extensions.HudExtension;
 import org.vivecraft.client_vr.extensions.WindowExtension;
 import org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler;
 import org.vivecraft.client_vr.gameplay.screenhandlers.KeyboardHandler;
@@ -510,7 +510,7 @@ public abstract class MCVR {
      * @return found KeyMapping or null if none was found
      */
     protected KeyMapping findKeyBinding(String name) {
-        return Stream.concat(Arrays.stream(this.mc.options.keyMappings), MOD.getHiddenKeyBindings().stream())
+        return Stream.concat(MOD.getNonHiddenKeybinds().stream(), MOD.getHiddenKeyBindings().stream())
             .filter((kb) -> name.equals(kb.getName())).findFirst().orElse(null);
     }
 
@@ -668,14 +668,11 @@ public abstract class MCVR {
 
                 this.aimPitch = Mth.clamp(this.aimPitch + vPos * ySpeed, -89.9F, 89.9F);
 
-                double screenX = xPos *
-                    (((WindowExtension) (Object) this.mc.getWindow()).vivecraft$getActualScreenWidth() /
-                        (double) screenWidth
-                    );
+                Vector2ic windowSize = ((WindowExtension) (Object) this.mc.getWindow()).vivecraft$getActualWindowSize();
+
+                double screenX = xPos * (windowSize.x() / (double) screenWidth);
                 double screenY = (screenHeight * 0.5F) *
-                    (((WindowExtension) (Object) this.mc.getWindow()).vivecraft$getActualScreenHeight() /
-                        (double) this.mc.getWindow().getScreenHeight()
-                    );
+                    (windowSize.y() / (double) this.mc.getWindow().getScreenHeight());
 
                 InputSimulator.setMousePos(screenX, screenY);
                 GLFW.glfwSetCursorPos(this.mc.getWindow().handle(), screenX, screenY);
@@ -1007,8 +1004,8 @@ public abstract class MCVR {
 
         // player list
         if (MOD.keyTogglePlayerList.consumeClick()) {
-            ((GuiExtension) this.mc.gui).vivecraft$setShowPlayerList(
-                !((GuiExtension) this.mc.gui).vivecraft$getShowPlayerList());
+            ((HudExtension) this.mc.gui.hud).vivecraft$setShowPlayerList(
+                !((HudExtension) this.mc.gui.hud).vivecraft$getShowPlayerList());
         }
 
         // screenshot cam
@@ -1157,7 +1154,7 @@ public abstract class MCVR {
         Map<String, ActionParams> actionParams = this.getSpecialActionParams();
 
         // iterate over all minecraft keys, and our hidden keys
-        for (KeyMapping keyMapping : Stream.concat(Arrays.stream(this.mc.options.keyMappings),
+        for (KeyMapping keyMapping : Stream.concat(MOD.getNonHiddenKeybinds().stream(),
             MOD.getHiddenKeyBindings().stream()).toList()) {
             ActionParams params = actionParams.getOrDefault(keyMapping.getName(), ActionParams.DEFAULT);
             VRInputAction action = new VRInputAction(keyMapping, params.requirement(), params.type(),
