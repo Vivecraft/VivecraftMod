@@ -2,7 +2,6 @@ package org.vivecraft.client_vr.provider.openvr_lwjgl;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import org.joml.Vector2f;
 import org.joml.Vector2fc;
 import org.joml.Vector3f;
@@ -469,10 +468,10 @@ public class VRInputAction {
     private void pressKey() {
         InputConstants.Key key = this.keyBinding.key;
 
-        if (this.keyBinding.getCategory() == KeyMapping.Category.DEBUG) {
-            if (this.keyBinding != Minecraft.getInstance().options.keyDebugModifier) {
+        if (this.keyBinding.getCategory() == VivecraftVRMod.INSTANCE.categoryDebug) {
+            if (this.keyBinding != VivecraftVRMod.INSTANCE.keyOverlay) {
                 // also press the debug modifier
-                MCVR.get().getInputAction(Minecraft.getInstance().options.keyDebugModifier).pressBinding();
+                MCVR.get().getInputAction(VivecraftVRMod.INSTANCE.keyOverlay).pressBinding();
             }
         }
 
@@ -504,10 +503,10 @@ public class VRInputAction {
     public void unpressKey() {
         InputConstants.Key key = this.keyBinding.key;
 
-        if (this.keyBinding.getCategory() == KeyMapping.Category.DEBUG) {
-            if (this.keyBinding != Minecraft.getInstance().options.keyDebugModifier) {
+        if (this.keyBinding.getCategory() == VivecraftVRMod.INSTANCE.categoryDebug) {
+            if (this.keyBinding != VivecraftVRMod.INSTANCE.keyOverlay) {
                 // also unpress the debug modifier
-                MCVR.get().getInputAction(Minecraft.getInstance().options.keyDebugModifier).unpressBinding(2);
+                MCVR.get().getInputAction(VivecraftVRMod.INSTANCE.keyOverlay).unpressBinding(2);
             }
         }
 

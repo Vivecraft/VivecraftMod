@@ -68,12 +68,18 @@ public class GuiRadial extends TwoHandedScreen {
                     }
                     this.addRenderableWidget(createButton(label, (p) -> {
                         if (vrinputaction != null) {
-                            if (vrinputaction.keyBinding.isDown() ||
-                                MethodHolder.isKeyDown(vrinputaction.keyBinding.key))
-                            {
-                                vrinputaction.stopHoldingBinding(2);
+                            // do not hold debug keys
+                            if (vrinputaction.keyBinding.getCategory() == VivecraftVRMod.INSTANCE.categoryDebug) {
+                                vrinputaction.pressBinding();
+                                vrinputaction.unpressBinding(2);
                             } else {
-                                vrinputaction.holdBinding();
+                                if (vrinputaction.keyBinding.isDown() ||
+                                    MethodHolder.isKeyDown(vrinputaction.keyBinding.key))
+                                {
+                                    vrinputaction.stopHoldingBinding(2);
+                                } else {
+                                    vrinputaction.holdBinding();
+                                }
                             }
                         }
                     }, index, centerX, centerY));

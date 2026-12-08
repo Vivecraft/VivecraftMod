@@ -42,6 +42,9 @@ public class VivecraftVRMod {
     public final KeyMapping.Category categoryKeyboard = KeyMapping.Category.register(
         ResourceLocation.fromNamespaceAndPath("vivecraft", "key.category.keyboard"));
 
+    public final KeyMapping.Category categoryDebug = KeyMapping.Category.register(
+        ResourceLocation.fromNamespaceAndPath("vivecraft", "key.category.debug"));
+
     public final HandedKeyBinding keyClimbeyGrab = new HandedKeyBinding("vivecraft.key.climbeyGrab",
         GLFW.GLFW_KEY_UNKNOWN, this.categoryClimbey);
     public final HandedKeyBinding keyClimbeyJump = new HandedKeyBinding("vivecraft.key.climbeyJump",
@@ -138,20 +141,56 @@ public class VivecraftVRMod {
 
     // vanilla debug keys that are not rebindable
     public final KeyMapping keyChunkSectionPaths = new KeyMapping("vivecraft.key.vanillaDebugChunkSectionPaths",
-        GLFW.GLFW_KEY_E, KeyMapping.Category.DEBUG);
+        GLFW.GLFW_KEY_E, this.categoryDebug);
     public final KeyMapping keyToggleFog = new KeyMapping("vivecraft.key.vanillaDebugToggleFog",
-        GLFW.GLFW_KEY_F, KeyMapping.Category.DEBUG);
+        GLFW.GLFW_KEY_F, this.categoryDebug);
     public final KeyMapping keySmartCull = new KeyMapping("vivecraft.key.vanillaDebugSmartCull",
-        GLFW.GLFW_KEY_L, KeyMapping.Category.DEBUG);
+        GLFW.GLFW_KEY_L, this.categoryDebug);
     public final KeyMapping keyChunkSectionOctree = new KeyMapping("vivecraft.key.vanillaDebugChunkSectionOctree",
-        GLFW.GLFW_KEY_O, KeyMapping.Category.DEBUG);
+        GLFW.GLFW_KEY_O, this.categoryDebug);
     public final KeyMapping keyCaptureFrustum = new KeyMapping("vivecraft.key.vanillaDebugCaptureFrustum",
-        GLFW.GLFW_KEY_U, KeyMapping.Category.DEBUG);
+        GLFW.GLFW_KEY_U, this.categoryDebug);
     public final KeyMapping keyChunkSectionVisibility = new KeyMapping(
         "vivecraft.key.vanillaDebugChunkSectionVisibility",
-        GLFW.GLFW_KEY_V, KeyMapping.Category.DEBUG);
+        GLFW.GLFW_KEY_V, this.categoryDebug);
     public final KeyMapping keyWireFrame = new KeyMapping("vivecraft.key.vanillaDebugWireFrame",
-        GLFW.GLFW_KEY_W, KeyMapping.Category.DEBUG);
+        GLFW.GLFW_KEY_W, this.categoryDebug);
+
+    // vanilla debug keys that are not rebindable
+    public final KeyMapping keyClearChat = new KeyMapping("vivecraft.key.vanillaDebugClearChat",
+        GLFW.GLFW_KEY_D, categoryDebug);
+    public final KeyMapping keyCopyPosition = new KeyMapping("vivecraft.key.vanillaDebugCopyLocation",
+        GLFW.GLFW_KEY_C, categoryDebug);
+    public final KeyMapping keyCopyData = new KeyMapping("vivecraft.key.vanillaDebugCopyRecreateCommand",
+        GLFW.GLFW_KEY_I, categoryDebug);
+    public final KeyMapping keyDumpTextures = new KeyMapping("vivecraft.key.vanillaDebugDumpDynamicTextures",
+        GLFW.GLFW_KEY_S, categoryDebug);
+    public final KeyMapping keyDumpVersion = new KeyMapping("vivecraft.key.vanillaDebugDumpVersion",
+        GLFW.GLFW_KEY_V, categoryDebug);
+    public final KeyMapping keyFocusPause = new KeyMapping("vivecraft.key.vanillaDebugFocusPause",
+        GLFW.GLFW_KEY_P, categoryDebug);
+    public final KeyMapping keyFpsChart = new KeyMapping("vivecraft.key.vanillaDebugFpsCharts",
+        GLFW.GLFW_KEY_2, categoryDebug);
+    public final KeyMapping keyNetworkChart = new KeyMapping("vivecraft.key.vanillaDebugNetworkCharts",
+        GLFW.GLFW_KEY_3, categoryDebug);
+    public final KeyMapping keyOverlay = new KeyMapping("vivecraft.key.vanillaDebugOverlay",
+        GLFW.GLFW_KEY_F3, categoryDebug);
+    public final KeyMapping keyProfiling = new KeyMapping("vivecraft.key.vanillaDebugProfiling",
+        GLFW.GLFW_KEY_L, categoryDebug);
+    public final KeyMapping keyProfileChart = new KeyMapping("vivecraft.key.vanillaDebugProfilingChart",
+        GLFW.GLFW_KEY_1, categoryDebug);
+    public final KeyMapping keyReloadChunks = new KeyMapping("vivecraft.key.vanillaDebugReloadChunk",
+        GLFW.GLFW_KEY_A, categoryDebug);
+    public final KeyMapping keyReloadResourcepacks = new KeyMapping("vivecraft.key.vanillaDebugReloadResourcePacks",
+        GLFW.GLFW_KEY_T, categoryDebug);
+    public final KeyMapping keyAdvancedTooltips = new KeyMapping("vivecraft.key.vanillaDebugShowAdvancedTooltips",
+        GLFW.GLFW_KEY_H, categoryDebug);
+    public final KeyMapping keyChunkBorders = new KeyMapping("vivecraft.key.vanillaDebugShowChunkBorders",
+        GLFW.GLFW_KEY_G, categoryDebug);
+    public final KeyMapping keyShowHitboxes = new KeyMapping("vivecraft.key.vanillaDebugShowHitboxes",
+        GLFW.GLFW_KEY_B, categoryDebug);
+    public final KeyMapping keySpectate = new KeyMapping("vivecraft.key.vanillaDebugSpectate",
+        GLFW.GLFW_KEY_N, categoryDebug);
 
     /**
      * initializes the Vivecraft KeyMapping sets, if they aren't set yet
@@ -220,6 +259,24 @@ public class VivecraftVRMod {
             this.hiddenKeyBindingSet.add(this.keyHotbarScroll);
             this.hiddenKeyBindingSet.add(this.keyVRInteract);
             this.hiddenKeyBindingSet.add(this.keyWalkabout);
+
+            this.vanillaDebugBindingSet.add(this.keyOverlay);
+            this.vanillaDebugBindingSet.add(this.keyClearChat);
+            this.vanillaDebugBindingSet.add(this.keyCopyPosition);
+            this.vanillaDebugBindingSet.add(this.keyCopyData);
+            this.vanillaDebugBindingSet.add(this.keyDumpTextures);
+            this.vanillaDebugBindingSet.add(this.keyDumpVersion);
+            this.vanillaDebugBindingSet.add(this.keyFocusPause);
+            this.vanillaDebugBindingSet.add(this.keyFpsChart);
+            this.vanillaDebugBindingSet.add(this.keyNetworkChart);
+            this.vanillaDebugBindingSet.add(this.keyProfiling);
+            this.vanillaDebugBindingSet.add(this.keyProfileChart);
+            this.vanillaDebugBindingSet.add(this.keyReloadChunks);
+            this.vanillaDebugBindingSet.add(this.keyReloadResourcepacks);
+            this.vanillaDebugBindingSet.add(this.keyAdvancedTooltips);
+            this.vanillaDebugBindingSet.add(this.keyChunkBorders);
+            this.vanillaDebugBindingSet.add(this.keyShowHitboxes);
+            this.vanillaDebugBindingSet.add(this.keySpectate);
 
             if (SharedConstants.DEBUG_HOTKEYS) {
                 // add keybinds for the vanilla debug keys
