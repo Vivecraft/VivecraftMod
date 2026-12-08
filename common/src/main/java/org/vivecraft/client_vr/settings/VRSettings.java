@@ -272,6 +272,8 @@ public class VRSettings {
     // Control
     @SettingField(VrOptions.REVERSE_HANDS)
     public boolean reverseHands = false;
+    @SettingField(VrOptions.SWAP_CONTROLS)
+    public boolean swapControls = true;
     @SettingField(VrOptions.REVERSE_BOW)
     public boolean reverseShootingEye = false;
     @SettingField(VrOptions.AIM_DEVICE)
@@ -631,6 +633,8 @@ public class VRSettings {
     public boolean radialModeHold = true;
     @SettingField(VrOptions.RADIAL_REPEAT)
     public boolean radialRepeat = true;
+    @SettingField(VrOptions.RADIAL_SHOW_ITEMS)
+    public boolean radialShowItems = true;
     @SettingField(VrOptions.RADIAL_NUMBER)
     public int vrRadialButtons = 8;
     @SettingField(VrOptions.PHYSICAL_KEYBOARD)
@@ -1712,6 +1716,7 @@ public class VRSettings {
         AUTO_CLOSE_KEYBOARD(OptionType.BOOLEAN), // Close Keyboard on Screenchange
         RADIAL_MODE_HOLD("vivecraft.options.hold", "vivecraft.options.press"), // Radial Menu Mode
         RADIAL_REPEAT(OptionType.BOOLEAN), // repeat last radial action
+        RADIAL_SHOW_ITEMS(OptionType.BOOLEAN), // show item names on hotbar slot buttons
         RADIAL_NUMBER(4, 14, 2, 0), // number of radial buttons
         PHYSICAL_KEYBOARD("vivecraft.options.keyboard.physical",
             "vivecraft.options.keyboard.pointer") { // Keyboard Type
@@ -2014,6 +2019,7 @@ public class VRSettings {
         ALLOW_CRAWLING(OptionType.BOOLEAN), // Roomscale Crawling
         LIMIT_TELEPORT(OptionType.BOOLEAN), // Limit in Survival
         REVERSE_HANDS(OptionType.BOOLEAN), // Reverse Hands
+        SWAP_CONTROLS(OptionType.BOOLEAN),
         REVERSE_BOW(OptionType.BOOLEAN), // Reverses Roomscale Bow Aiming
         AIM_DEVICE, // what device to use, to aim the crosshair with
         STENCIL_ON(OptionType.BOOLEAN) { // Use Eye Stencil

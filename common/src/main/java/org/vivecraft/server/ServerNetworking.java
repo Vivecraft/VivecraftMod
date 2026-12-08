@@ -1,6 +1,7 @@
 package org.vivecraft.server;
 
 import net.minecraft.ResourceLocationException;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -17,6 +18,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeMap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.vivecraft.Xplat;
@@ -33,6 +35,7 @@ import org.vivecraft.common.network.packet.s2c.*;
 import org.vivecraft.data.ViveItems;
 import org.vivecraft.mixin.server.ChunkMapAccessor;
 import org.vivecraft.mixin.server.TrackedEntityAccessor;
+import org.vivecraft.mixin.server.level.ServerPlayerGameModeAccessor;
 import org.vivecraft.mod_compat_vr.ReplayHelper;
 import org.vivecraft.server.config.ConfigBuilder;
 import org.vivecraft.server.config.ServerConfig;
@@ -189,6 +192,10 @@ public class ServerNetworking {
                         new AttackWhileBlockingPayloadS2C(ServerConfig.ALLOW_ATTACKS_WHILE_BLOCKING.get()));
                 }
 
+                if (NetworkVersion.ROOMSCALE_ATTACK_PACKET.accepts(vivePlayer.networkVersion)) {
+                    packetConsumer.accept(new RoomscaleAttackPayloadS2C());
+                }
+
                 packetConsumer.accept(new NetworkVersionPayloadS2C(vivePlayer.networkVersion));
             }
             case IS_VR_ACTIVE -> {
@@ -283,6 +290,18 @@ public class ServerNetworking {
                 .add(((AimPosOverridePayloadC2S) c2sPayload).position().x(),
                     ((AimPosOverridePayloadC2S) c2sPayload).position().y(),
                     ((AimPosOverridePayloadC2S) c2sPayload).position().z());
+            case ROOMSCALE_ATTACK -> {
+                RoomscaleAttackPayloadC2S roomscaleAttack = (RoomscaleAttackPayloadC2S) c2sPayload;
+                vivePlayer.isHitRoomscale = roomscaleAttack.isRoomscaleAttack();
+                if (!vivePlayer.isHitRoomscale &&
+                    ((ServerPlayerGameModeAccessor) player.gameMode).getIsDestroyingBlock())
+                {
+                    BlockPos hitPos = ((ServerPlayerGameModeAccessor) player.gameMode).getDestroyPos();
+                    BlockState hitBlock = player.level().getBlockState(hitPos);
+                    vivePlayer.roomscaleHitProgress +=
+                        roomscaleAttack.hitsMade() * hitBlock.getDestroyProgress(player, player.level(), hitPos);
+                }
+            }
             // legacy support
             case CONTROLLER0DATA, CONTROLLER1DATA, HEADDATA -> {
                 Map<PayloadIdentifier, VivecraftPayloadC2S> playerData;
