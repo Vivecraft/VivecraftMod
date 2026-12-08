@@ -23,8 +23,15 @@ public class InputSimulator {
     }
 
     private static void handleKeyAction(int key, int modifiers, int action) {
-        Minecraft.getInstance().keyboardHandler.keyPress(Minecraft.getInstance().getWindow().getWindow(), key, 0,
-            action, modifiers);
+        int scancode = 0;
+        // try to get the scancode for the specified key
+        if (key != GLFW.GLFW_KEY_UNKNOWN) {
+            // -1 is returned for unsupported keys, so ignore it
+            scancode = Math.max(0, GLFW.glfwGetKeyScancode(key));
+        }
+
+        Minecraft.getInstance().keyboardHandler.keyPress(Minecraft.getInstance().getWindow().handle(), action,
+            new KeyEvent(key, scancode, modifiers));
     }
 
     public static void pressKey(int key, int modifiers) {

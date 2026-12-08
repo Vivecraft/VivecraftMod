@@ -220,7 +220,7 @@ public abstract class LevelRendererVRMixin implements ResourceManagerReloadListe
     private void vivecraft$interactOutline(Camera camera, PoseStack poseStack, boolean sort) {
         if (RenderPassType.isVanilla()) return;
 
-        Profiler.get().popPush("interact outline");
+        Profiler.get().push("interact outline");
         if (OptifineHelper.isOptifineLoaded() && OptifineHelper.isShaderActive()) {
             OptifineHelper.beginOutlineShader();
         }
@@ -243,6 +243,7 @@ public abstract class LevelRendererVRMixin implements ResourceManagerReloadListe
                         blockpos, blockstate,
                         0x66FFFFFF);
                 }
+                poseStack.popPose();
             }
         }
         this.renderBuffers.bufferSource().endBatch(RenderType.lines());

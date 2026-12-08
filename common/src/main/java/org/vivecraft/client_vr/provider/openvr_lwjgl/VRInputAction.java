@@ -6,6 +6,7 @@ import org.joml.Vector2f;
 import org.joml.Vector2fc;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+import org.lwjgl.glfw.GLFW;
 import org.vivecraft.Xplat;
 import org.vivecraft.client.VivecraftVRMod;
 import org.vivecraft.client_vr.provider.ControllerType;
@@ -467,8 +468,15 @@ public class VRInputAction {
     private void pressKey() {
         InputConstants.Key key = this.keyBinding.key;
 
+        if (this.keyBinding.getCategory() == VivecraftVRMod.INSTANCE.categoryDebug) {
+            if (this.keyBinding != VivecraftVRMod.INSTANCE.keyOverlay) {
+                // also press the debug modifier
+                MCVR.get().getInputAction(VivecraftVRMod.INSTANCE.keyOverlay).pressBinding();
+            }
+        }
+
         // need to simulate the modifier or the binding wouldn't be pressed
-        if (key.getValue() != -1 &&
+        if (key.getValue() != GLFW.GLFW_KEY_UNKNOWN &&
             (!VivecraftVRMod.INSTANCE.isSafeBinding(this.keyBinding) || Xplat.hasKeyModifier(this.keyBinding)))
         {
             if (key.getType() == InputConstants.Type.KEYSYM) {
@@ -495,7 +503,14 @@ public class VRInputAction {
     public void unpressKey() {
         InputConstants.Key key = this.keyBinding.key;
 
-        if (key.getValue() != -1 &&
+        if (this.keyBinding.getCategory() == VivecraftVRMod.INSTANCE.categoryDebug) {
+            if (this.keyBinding != VivecraftVRMod.INSTANCE.keyOverlay) {
+                // also unpress the debug modifier
+                MCVR.get().getInputAction(VivecraftVRMod.INSTANCE.keyOverlay).unpressBinding(2);
+            }
+        }
+
+        if (key.getValue() != GLFW.GLFW_KEY_UNKNOWN &&
             (!VivecraftVRMod.INSTANCE.isSafeBinding(this.keyBinding) || Xplat.hasKeyModifier(this.keyBinding)))
         {
             if (key.getType() == InputConstants.Type.KEYSYM) {
