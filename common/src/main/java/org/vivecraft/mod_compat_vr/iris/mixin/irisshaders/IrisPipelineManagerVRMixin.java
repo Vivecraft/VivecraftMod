@@ -32,8 +32,6 @@ import java.util.function.Function;
 public class IrisPipelineManagerVRMixin implements PipelineManagerExtension {
 
     @Shadow(remap = false)
-    private void resetTextureState() {}
-
     @Shadow(remap = false)
     private WorldRenderingPipeline pipeline;
 
@@ -176,7 +174,7 @@ public class IrisPipelineManagerVRMixin implements PipelineManagerExtension {
         this.vivecraft$vrPipelinesPerDimension.forEach((dimID, map) -> {
             map.forEach((renderPass, pipeline) -> {
                 VRSettings.LOGGER.info("Vivecraft: Destroying VR pipeline {}", renderPass);
-                resetTextureState();
+                IrisHelper.resetTextureState(this);
                 pipeline.destroy();
             });
             map.clear();

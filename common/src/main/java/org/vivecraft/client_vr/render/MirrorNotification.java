@@ -3,6 +3,7 @@ package org.vivecraft.client_vr.render;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import org.joml.Vector2ic;
 import org.vivecraft.client.utils.TextUtils;
 import org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler;
 import org.vivecraft.client_vr.render.helpers.GuiRenderHelper;
