@@ -12,7 +12,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.state.WindowRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
@@ -193,16 +192,10 @@ public class RenderHelper {
         int backupGuiScale = GuiHandler.GUI_SCALE_FACTOR;
         GuiHandler.GUI_SCALE_FACTOR = (int) guiScale;
 
-        // also set the window scale, since that is used to make the projection matrix
-        WindowRenderState windowState = MC.gameRenderer.getGameRenderState().windowRenderState;
-        int backupWindowGuiScale = windowState.guiScale;
-        windowState.guiScale = (int) guiScale;
-
         GuiRenderHelper.renderScreen(screen);
 
         // reset gui scale
         GuiHandler.GUI_SCALE_FACTOR = backupGuiScale;
-        windowState.guiScale = backupWindowGuiScale;
 
         if (DATA_HOLDER.vrSettings.guiMipmaps) {
             // update mipmaps for Gui layer

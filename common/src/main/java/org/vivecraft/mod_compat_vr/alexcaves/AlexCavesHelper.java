@@ -17,7 +17,7 @@ public class AlexCavesHelper {
     private static Method CaveMapRenderHelper_renderCaveMap;
 
     public static boolean isLoaded() {
-        return Xloader.INSTANCE.isModLoaded("alexscaves");
+        return Xloader.isModLoaded("alexscaves");
     }
 
     public static boolean isCaveMap(ItemStack stack) {

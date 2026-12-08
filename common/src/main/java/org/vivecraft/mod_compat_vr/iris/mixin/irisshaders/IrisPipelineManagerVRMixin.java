@@ -32,7 +32,6 @@ import java.util.function.Function;
 public class IrisPipelineManagerVRMixin implements PipelineManagerExtension {
 
     @Shadow(remap = false)
-    @Shadow(remap = false)
     private WorldRenderingPipeline pipeline;
 
     @Final

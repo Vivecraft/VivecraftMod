@@ -211,12 +211,15 @@ public class InteractiveHotbarModule implements DebugRenderModule, InteractModul
         Vector3f line = MathUtils.subtractToVector3f(barEnd, barStart).div(9F);
 
         // origin offset since the camera is room relative
-        Vector3f slotPos = MathUtils.subtractToVector3f(barStart, world.getEye(this.dh.currentPass).getPosition());
+        Vec3 cam = world.getEye(this.dh.currentPass).getPosition();
+        Vector3f slotPos = MathUtils.subtractToVector3f(barStart, cam);
 
         float size = 0.06F * world.worldScale;
 
         // show hotbar center
-        DebugRenderHelper.renderLine(MathUtils.GREEN_INT, barStart, barEnd);
+        DebugRenderHelper.renderLine(MathUtils.GREEN,
+            MathUtils.subtractToVector3f(barStart, cam),
+            MathUtils.subtractToVector3f(barEnd, cam));
 
         if (!this.dh.vrSettings.reverseHands) {
             DebugRenderHelper.renderCylinder(slotPos.sub(line.mul(1.5F, new Vector3f()), new Vector3f()), line, size,
