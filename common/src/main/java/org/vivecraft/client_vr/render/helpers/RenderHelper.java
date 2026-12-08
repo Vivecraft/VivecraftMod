@@ -210,7 +210,7 @@ public class RenderHelper {
         GuiHandler.GUI_SCALE_FACTOR = (int) guiScale;
 
         // also set the window scale, since that is used to make the projection matrix
-        WindowRenderState windowState = MC.gameRenderer.gameRenderState().windowRenderState;
+        WindowRenderState windowState = MC.gameRenderer.getGameRenderState().windowRenderState;
         int backupWindowGuiScale = windowState.guiScale;
         windowState.guiScale = (int) guiScale;
 

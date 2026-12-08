@@ -525,7 +525,7 @@ public class GuiHandler {
         float scale = GUI_SCALE;
 
         boolean forceGuiToHUD =
-            DH.vrSettings.forceGuiToHUD && MC.gui.screen() != null && MC.level != null && !MethodHolder.isInMenuRoom();
+            DH.vrSettings.forceGuiToHUD && MC.screen != null && MC.level != null && !MethodHolder.isInMenuRoom();
 
         if (GUI_POS_ROOM == null || forceGuiToHUD) {
             guirot = null;

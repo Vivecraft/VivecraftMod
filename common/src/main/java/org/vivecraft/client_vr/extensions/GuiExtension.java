@@ -1,6 +1,6 @@
 package org.vivecraft.client_vr.extensions;
 
-public interface HudExtension {
+public interface GuiExtension {
 
     /**
      * @return if the player list should always be shown

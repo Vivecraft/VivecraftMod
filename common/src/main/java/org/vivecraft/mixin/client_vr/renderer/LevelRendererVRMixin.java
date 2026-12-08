@@ -195,8 +195,6 @@ public abstract class LevelRendererVRMixin implements ResourceManagerReloadListe
             OptifineHelper.beginOutlineShader();
         }
 
-        Vec3 cameraPos = levelRenderState.cameraRenderState.pos;
-
         BlockOutlineRenderState[] outlines = ((LevelRenderStateExtension) levelRenderState).vivecraft$getInteractOutlineStates();
 
         for (int c = 0; c < 2; c++) {
