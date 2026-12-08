@@ -279,9 +279,9 @@ public abstract class ItemInHandRendererVRMixin {
 
             if (transformType == VivecraftItemRendering.VivecraftItemTransformType.MAP) {
                 if (AlexCavesHelper.isLoaded() && AlexCavesHelper.isCaveMap(itemStack)) {
-                    AlexCavesHelper.renderCaveMap(poseStack, collector, combinedLight, itemStack);
+                    AlexCavesHelper.renderCaveMap(poseStack, buffer, combinedLight, itemStack);
                 } else {
-                    this.renderMap(poseStack, collector, combinedLight, itemStack);
+                    this.renderMap(poseStack, buffer, combinedLight, itemStack);
                 }
             } else if (transformType == VivecraftItemRendering.VivecraftItemTransformType.TELESCOPE) {
                 if (dh.currentPass != RenderPass.SCOPEL && dh.currentPass != RenderPass.SCOPER) {

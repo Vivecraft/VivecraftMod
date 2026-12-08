@@ -1,7 +1,7 @@
 package org.vivecraft.mod_compat_vr.alexcaves;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemStack;
 import org.vivecraft.Xloader;
 import org.vivecraft.client_vr.settings.VRSettings;
@@ -25,11 +25,11 @@ public class AlexCavesHelper {
     }
 
     public static void renderCaveMap(
-        PoseStack poseStack, SubmitNodeCollector collector, int combinedLight, ItemStack stack)
+        PoseStack poseStack, MultiBufferSource buffer, int combinedLight, ItemStack stack)
     {
         if (init()) {
             try {
-                CaveMapRenderHelper_renderCaveMap.invoke(null, poseStack, collector, combinedLight, stack, true);
+                CaveMapRenderHelper_renderCaveMap.invoke(null, poseStack, buffer, combinedLight, stack, true);
             } catch (InvocationTargetException | IllegalAccessException e) {
                 VRSettings.LOGGER.error("Failed to render alexcaves cave map", e);
             }
@@ -45,7 +45,7 @@ public class AlexCavesHelper {
             Class<?> CaveMapRenderHelper = Class.forName(
                 "com.github.alexmodguy.alexscaves.client.render.misc.CaveMapRenderHelper");
             CaveMapRenderHelper_renderCaveMap = CaveMapRenderHelper.getDeclaredMethod("renderCaveMap", PoseStack.class,
-                SubmitNodeCollector.class, int.class, ItemStack.class, boolean.class);
+                MultiBufferSource.class, int.class, ItemStack.class, boolean.class);
         } catch (ClassNotFoundException | NoSuchMethodException e) {
             INIT_FAILED = true;
             VRSettings.LOGGER.error("Vivecraft: Failed to initialize AlexCaves compat", e);

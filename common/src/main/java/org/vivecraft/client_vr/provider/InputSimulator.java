@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 import org.vivecraft.client.utils.ClientUtils;
 import org.vivecraft.client_vr.ClientDataHolderVR;
+import org.vivecraft.client_vr.MethodHolder;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,8 +31,8 @@ public class InputSimulator {
             scancode = Math.max(0, GLFW.glfwGetKeyScancode(key));
         }
 
-        Minecraft.getInstance().keyboardHandler.keyPress(Minecraft.getInstance().getWindow().handle(), action,
-            new KeyEvent(key, scancode, modifiers));
+        Minecraft.getInstance().keyboardHandler.keyPress(Minecraft.getInstance().getWindow().getWindow(), key, scancode,
+            action, modifiers);
     }
 
     public static void pressKey(int key, int modifiers) {
@@ -40,7 +41,7 @@ public class InputSimulator {
     }
 
     public static void pressKey(int key) {
-        pressKey(key, 0);
+        pressKey(key, getActiveModifier());
     }
 
     public static void releaseKey(int key, int modifiers) {
@@ -49,7 +50,7 @@ public class InputSimulator {
     }
 
     public static void releaseKey(int key) {
-        releaseKey(key, 0);
+        releaseKey(key, getActiveModifier());
     }
 
     public static void pressModifier(int key, int modifiers) {
@@ -80,21 +81,21 @@ public class InputSimulator {
     }
 
     public static void pressMouse(int button, int modifiers) {
-        Minecraft.getInstance().mouseHandler.onPress(Minecraft.getInstance().getWindow().getWindow(), button, 1,
-            modifiers);
+        Minecraft.getInstance().mouseHandler.onPress(Minecraft.getInstance().getWindow().getWindow(), button,
+            GLFW.GLFW_PRESS, modifiers);
     }
 
     public static void pressMouse(int button) {
-        pressMouse(button, 0);
+        pressMouse(button, getActiveModifier());
     }
 
     public static void releaseMouse(int button, int modifiers) {
-        Minecraft.getInstance().mouseHandler.onPress(Minecraft.getInstance().getWindow().getWindow(), button, 0,
-            modifiers);
+        Minecraft.getInstance().mouseHandler.onPress(Minecraft.getInstance().getWindow().getWindow(), button,
+            GLFW.GLFW_RELEASE, modifiers);
     }
 
     public static void releaseMouse(int button) {
-        releaseMouse(button, 0);
+        releaseMouse(button, getActiveModifier());
     }
 
     public static void setMousePos(double x, double y) {
@@ -136,5 +137,24 @@ public class InputSimulator {
         if (dataHolder.vrSettings.keyboardPressBinds && code != GLFW.GLFW_KEY_UNKNOWN) {
             releaseKey(code);
         }
+    }
+
+    private static int getActiveModifier() {
+        return (shiftDown() ? GLFW.GLFW_MOD_SHIFT : 0) |
+            (controlDown() ? (Minecraft.ON_OSX ? GLFW.GLFW_MOD_SUPER : GLFW.GLFW_MOD_CONTROL) : 0) |
+            (altDown() ? GLFW.GLFW_MOD_ALT : 0);
+    }
+
+    private static boolean shiftDown() {
+        return MethodHolder.isKeyDown(GLFW.GLFW_KEY_LEFT_SHIFT) || MethodHolder.isKeyDown(GLFW.GLFW_KEY_RIGHT_SHIFT);
+    }
+
+    private static boolean controlDown() {
+        return MethodHolder.isKeyDown(Minecraft.ON_OSX ? GLFW.GLFW_KEY_LEFT_SUPER : GLFW.GLFW_KEY_LEFT_CONTROL) ||
+            MethodHolder.isKeyDown(Minecraft.ON_OSX ? GLFW.GLFW_KEY_RIGHT_SUPER : GLFW.GLFW_KEY_RIGHT_CONTROL);
+    }
+
+    private static boolean altDown() {
+        return MethodHolder.isKeyDown(GLFW.GLFW_KEY_LEFT_ALT) || MethodHolder.isKeyDown(GLFW.GLFW_KEY_RIGHT_ALT);
     }
 }
