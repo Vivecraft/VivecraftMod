@@ -79,7 +79,7 @@ public class XplatImpl implements Xplat {
             case SHIFT -> GLFW.GLFW_KEY_LEFT_SHIFT;
             case ALT -> GLFW.GLFW_KEY_RIGHT_ALT;
             case CONTROL -> GLFW.GLFW_KEY_LEFT_CONTROL;
-            default -> -1;
+            default -> GLFW.GLFW_KEY_UNKNOWN;
         };
     }
 

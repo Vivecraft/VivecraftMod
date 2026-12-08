@@ -202,8 +202,6 @@ public class VRShaders {
         .withBlend(new BlendFunction(SourceFactor.ONE_MINUS_DST_COLOR, DestFactor.ZERO,
             SourceFactor.ONE, DestFactor.ONE_MINUS_SRC_ALPHA)).build();
 
-    // all those NO_DEPTH_TEST should be ALWAYS_DEPTH_TEST, to also be able to write depth
-    // but 1.21.5 doesn't have that
     public static final RenderPipeline CROSSHAIR_WORLD_ALWAYS = RenderPipeline.builder(ENTITY_SNIPPET)
         .withLocation(ResourceLocation.fromNamespaceAndPath("vivecraft", "pipeline/crosshair_world_always_vr"))
         .withBlend(new BlendFunction(SourceFactor.ONE_MINUS_DST_COLOR, DestFactor.ZERO,
