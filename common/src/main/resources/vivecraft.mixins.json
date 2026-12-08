@@ -79,7 +79,6 @@
     "client_vr.player.LocalPlayer_LivingEntityVRMixin",
     "client_vr.player.LocalPlayer_PlayerVRMixin",
     "client_vr.player.LocalPlayerVRMixin",
-    "client_vr.renderer.CubeMapVRMixin",
     "client_vr.renderer.GameRendererAccessor",
     "client_vr.renderer.GameRendererVRMixin",
     "client_vr.renderer.ItemInHandRendererVRMixin",

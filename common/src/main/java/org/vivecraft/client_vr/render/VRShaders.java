@@ -145,18 +145,6 @@ public class VRShaders {
         .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/end_gateway_vr"))
         .withShaderDefine("PORTAL_LAYERS", 16).build();
 
-    // panorama with alpha color mask
-    public static final RenderPipeline SOLID_PANORAMA = RenderPipeline.builder()
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/panorama"))
-        .withVertexShader("core/panorama")
-        .withFragmentShader("core/panorama")
-        .withBindGroupLayout(BindGroupLayouts.GLOBALS)
-        .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
-        .withBindGroupLayout(CORE_TEXTURE_LAYOUT)
-        .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
-        .withVertexBinding(0, DefaultVertexFormat.POSITION)
-        .withPrimitiveTopology(PrimitiveTopology.QUADS).build();
-
     public static final RenderPipeline GUI_TEXTURED = RenderPipeline.builder(
             RenderPipelines.GUI_TEXTURED_SNIPPET)
         .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/gui_textured_vr"))
