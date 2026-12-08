@@ -10,6 +10,7 @@ import org.spongepowered.asm.service.MixinService;
 import org.vivecraft.client_vr.extensions.ClassDependentMixin;
 import org.vivecraft.client_vr.extensions.FieldDependentMixin;
 import org.vivecraft.client_vr.extensions.MethodDependentMixin;
+import org.vivecraft.client_vr.extensions.OsArchDependentMixin;
 import org.vivecraft.mod_compat_vr.sodium.SodiumHelper;
 
 import java.io.IOException;
@@ -52,6 +53,8 @@ public class MixinConfig implements IMixinConfigPlugin {
         "L" + MethodDependentMixin.class.getName().replace(".", "/") + ";";
     private static final String FIELD_DEPENDENT_MIXIN =
         "L" + FieldDependentMixin.class.getName().replace(".", "/") + ";";
+    private static final String OS_ARCH_DEPENDENT_MIXIN =
+        "L" + OsArchDependentMixin.class.getName().replace(".", "/") + ";";
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
@@ -95,6 +98,13 @@ public class MixinConfig implements IMixinConfigPlugin {
                         if (MixinService.getService().getBytecodeProvider()
                             .getClassNode(targetClassName).fields.stream()
                             .noneMatch(f -> neededField.equals(f.name)))
+                        {
+                            return false;
+                        }
+                    } else if (annotation.desc.equals(OS_ARCH_DEPENDENT_MIXIN)) {
+                        String[] neededOsArch = ((String) annotation.values.get(1)).split("_");
+                        if (!System.getProperty("os.name").toLowerCase().matches(neededOsArch[0]) ||
+                            !System.getProperty("os.arch").toLowerCase().matches(neededOsArch[1]))
                         {
                             return false;
                         }
