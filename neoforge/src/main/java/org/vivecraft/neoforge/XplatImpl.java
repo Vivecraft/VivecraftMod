@@ -10,7 +10,6 @@ import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.biome.Biome;
@@ -70,10 +69,6 @@ public class XplatImpl implements Xplat {
             }
         }
         return totalRange;
-    }
-
-    public static boolean isReachable(Player player, BlockPos blockPos, float padding) {
-        return player.canReach(blockPos, padding);
     }
 
     public static Packet<?> getC2SPacket(VivecraftPayloadC2S payload) {

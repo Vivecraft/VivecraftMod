@@ -185,7 +185,9 @@ public class SwingTracker implements ItemInUseTracker, DebugRenderTracker {
     public void activeProcess(LocalPlayer player) {
         // if the player moved further than the interaction range away, plus 2 blocks margin, reset it
         if (hasHit()) {
-            if (!Xplat.isReachable(player, this.lastHitEffectPos, 2F)) {
+            double dist = this.lastHitEffectPos.distToCenterSqr(player.position());
+            double interact = this.mc.gameMode.getPickRange() + 2;
+            if (dist > interact * interact) {
                 this.resetLastHit();
             }
         }

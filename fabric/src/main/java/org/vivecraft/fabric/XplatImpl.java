@@ -13,10 +13,8 @@ import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.biome.Biome;
@@ -85,12 +83,6 @@ public class XplatImpl implements Xplat {
 
     public static double getItemEntityReach(double baseRange, ItemStack itemStack, EquipmentSlot slot) {
         return baseRange;
-    }
-
-    public static boolean isReachable(Player player, BlockPos blockPos, float padding) {
-        double dist = blockPos.distToCenterSqr(player.position());
-        double interact = ServerGamePacketListenerImpl.MAX_INTERACTION_DISTANCE + padding;
-        return dist < interact * interact;
     }
 
     public static Packet<?> getC2SPacket(VivecraftPayloadC2S payload) {

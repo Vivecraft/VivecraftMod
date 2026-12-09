@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.biome.Biome;
@@ -92,19 +91,6 @@ public interface Xplat {
     @ExpectPlatform
     static double getItemEntityReach(double baseRange, ItemStack itemStack, EquipmentSlot slot) {
         return 0;
-    }
-
-    /**
-     * checks if the given position is reachable by the player
-     *
-     * @param player   player to check
-     * @param blockPos position to check
-     * @param padding  tolerance for the distance
-     * @return if the player can reach teh give n position
-     */
-    @ExpectPlatform
-    static boolean isReachable(Player player, BlockPos blockPos, float padding) {
-        return true;
     }
 
     /**
