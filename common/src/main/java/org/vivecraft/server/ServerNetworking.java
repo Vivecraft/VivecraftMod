@@ -294,9 +294,9 @@ public class ServerNetworking {
                     ((ServerPlayerGameModeAccessor) player.gameMode).getIsDestroyingBlock())
                 {
                     BlockPos hitPos = ((ServerPlayerGameModeAccessor) player.gameMode).getDestroyPos();
-                    BlockState hitBlock = player.level().getBlockState(hitPos);
+                    BlockState hitBlock = player.level.getBlockState(hitPos);
                     vivePlayer.roomscaleHitProgress +=
-                        roomscaleAttack.hitsMade() * hitBlock.getDestroyProgress(player, player.level(), hitPos);
+                        roomscaleAttack.hitsMade() * hitBlock.getDestroyProgress(player, player.level, hitPos);
                 }
             }
             // legacy support
