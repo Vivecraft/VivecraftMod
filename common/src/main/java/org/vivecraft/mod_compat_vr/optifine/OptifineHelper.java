@@ -71,8 +71,6 @@ public class OptifineHelper {
     private static Method Shaders_BeginEntities;
     private static Method Shaders_EndEntities;
     private static Method Shaders_SetCameraShadow;
-    private static Method Shaders_renderCompositeFinal;
-    private static Method Shaders_endRender;
     private static Field Shaders_DFB;
     private static Field Shaders_isShadowPass;
     private static Field Shaders_shaderUniforms;
@@ -129,21 +127,6 @@ public class OptifineHelper {
         } catch (InvocationTargetException | IllegalAccessException e) {
             logError(e, "IsShaders");
             return false;
-        }
-    }
-
-    /**
-     * finishes the frame for shaders
-     * draws final composites and ends shaders
-     */
-    public static void endShaderFrame() {
-        if (isShaderActive()) {
-            try {
-                Shaders_renderCompositeFinal.invoke(null);
-                Shaders_endRender.invoke(null);
-            } catch (InvocationTargetException | IllegalAccessException e) {
-                logError(e, "endShaderFrame");
-            }
         }
     }
 
@@ -368,11 +351,9 @@ public class OptifineHelper {
      * @param z           player position z
      * @return altered skyColor
      */
-    public static Vector3fc getCustomSkyColor(
-        Vector3fc skyColor, BlockAndTintGetter blockAccess, double x, double y, double z)
-    {
+    public static int getCustomSkyColor(int skyColor, BlockAndTintGetter blockAccess, double x, double y, double z) {
         try {
-            return (Vector3fc) CustomColors_GetSkyColor.invoke(CustomColors, skyColor, blockAccess, x, y, z);
+            return (int) CustomColors_GetSkyColor.invoke(CustomColors, skyColor, blockAccess, x, y, z);
         } catch (IllegalAccessException | InvocationTargetException e) {
             logError(e, "getSkyColor");
             return skyColor;
@@ -385,9 +366,9 @@ public class OptifineHelper {
      * @param skyColor original sky color
      * @return altered skyColor
      */
-    public static Vector3fc getCustomSkyColorEnd(Vector3fc skyColor) {
+    public static Vec3 getCustomSkyColorEnd(Vec3 skyColor) {
         try {
-            return (Vector3fc) CustomColors_GetSkyColoEnd.invoke(CustomColors, skyColor);
+            return (Vec3) CustomColors_GetSkyColoEnd.invoke(CustomColors, skyColor);
         } catch (IllegalAccessException | InvocationTargetException e) {
             logError(e, "getSkyColorEnd");
             return skyColor;
@@ -440,11 +421,9 @@ public class OptifineHelper {
      * @param z           player position z
      * @return altered fogColor
      */
-    public static Vector3fc getCustomFogColor(
-        Vector3fc fogColor, BlockAndTintGetter blockAccess, double x, double y, double z)
-    {
+    public static Vec3 getCustomFogColor(Vec3 fogColor, BlockAndTintGetter blockAccess, double x, double y, double z) {
         try {
-            return (Vector3fc) CustomColors_GetFogColor.invoke(CustomColors, fogColor, blockAccess, x, y, z);
+            return (Vec3) CustomColors_GetFogColor.invoke(CustomColors, fogColor, blockAccess, x, y, z);
         } catch (IllegalAccessException | InvocationTargetException e) {
             logError(e, "getFogColor");
             return fogColor;
@@ -457,9 +436,9 @@ public class OptifineHelper {
      * @param fogColor original fog color
      * @return altered fogColor
      */
-    public static Vector3fc getCustomFogColorEnd(Vector3fc fogColor) {
+    public static Vec3 getCustomFogColorEnd(Vec3 fogColor) {
         try {
-            return (Vector3fc) CustomColors_GetFogColorEnd.invoke(CustomColors, fogColor);
+            return (Vec3) CustomColors_GetFogColorEnd.invoke(CustomColors, fogColor);
         } catch (IllegalAccessException | InvocationTargetException e) {
             logError(e, "getFogColorEnd");
             return fogColor;
@@ -472,9 +451,9 @@ public class OptifineHelper {
      * @param fogColor original fog color
      * @return altered fogColor
      */
-    public static Vector3fc getCustomFogColorNether(Vector3fc fogColor) {
+    public static Vec3 getCustomFogColorNether(Vec3 fogColor) {
         try {
-            return (Vector3fc) CustomColors_GetFogColorNether.invoke(CustomColors, fogColor);
+            return (Vec3) CustomColors_GetFogColorNether.invoke(CustomColors, fogColor);
         } catch (IllegalAccessException | InvocationTargetException e) {
             logError(e, "getFogColorNether");
             return fogColor;
@@ -631,7 +610,7 @@ public class OptifineHelper {
             Options_ofAoLevel = Options.class.getField("ofAoLevel");
 
             CustomColors = Class.forName("net.optifine.CustomColors");
-            CustomColors_GetSkyColor = CustomColors.getMethod("getSkyColor", Vector3fc.class, BlockAndTintGetter.class,
+            CustomColors_GetSkyColor = CustomColors.getMethod("getSkyColor", int.class, BlockAndTintGetter.class,
                 double.class, double.class, double.class);
 
             CustomColors_GetUnderwaterColor = CustomColors.getMethod("getUnderwaterColor", BlockAndTintGetter.class,
@@ -647,8 +626,6 @@ public class OptifineHelper {
             Shaders_BeginEntities = Shaders.getMethod("beginEntities");
             Shaders_EndEntities = Shaders.getMethod("endEntities");
             Shaders_SetCameraShadow = Shaders.getMethod("setCameraShadow", PoseStack.class, Camera.class, float.class);
-            Shaders_renderCompositeFinal = Shaders.getMethod("renderCompositeFinal");
-            Shaders_endRender = Shaders.getMethod("endRender");
             Shaders_isShadowPass = Shaders.getField("isShadowPass");
 
             Class<?> ShaderUniforms = Class.forName("net.optifine.shaders.uniform.ShaderUniforms");
@@ -674,14 +651,14 @@ public class OptifineHelper {
             }
 
             // private methods
-            CustomColors_GetSkyColoEnd = CustomColors.getDeclaredMethod("getSkyColorEnd", Vector3fc.class);
+            CustomColors_GetSkyColoEnd = CustomColors.getDeclaredMethod("getSkyColorEnd", Vec3.class);
             CustomColors_GetSkyColoEnd.setAccessible(true);
-            CustomColors_GetFogColor = CustomColors.getDeclaredMethod("getFogColor", Vector3fc.class,
+            CustomColors_GetFogColor = CustomColors.getDeclaredMethod("getFogColor", Vec3.class,
                 BlockAndTintGetter.class, double.class, double.class, double.class);
             CustomColors_GetFogColor.setAccessible(true);
-            CustomColors_GetFogColorEnd = CustomColors.getDeclaredMethod("getFogColorEnd", Vector3fc.class);
+            CustomColors_GetFogColorEnd = CustomColors.getDeclaredMethod("getFogColorEnd", Vec3.class);
             CustomColors_GetFogColorEnd.setAccessible(true);
-            CustomColors_GetFogColorNether = CustomColors.getDeclaredMethod("getFogColorNether", Vector3fc.class);
+            CustomColors_GetFogColorNether = CustomColors.getDeclaredMethod("getFogColorNether", Vec3.class);
             CustomColors_GetFogColorNether.setAccessible(true);
 
             // private Fields

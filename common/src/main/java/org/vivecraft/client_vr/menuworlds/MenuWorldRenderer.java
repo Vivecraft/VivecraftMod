@@ -866,7 +866,7 @@ public class MenuWorldRenderer {
             this.renderEndFlash(poseStack);
         } else if (this.blockAccess.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD) {
 
-            Vector3fc skyColor = this.getSkyColor();
+            int skyColor = this.getSkyColor();
 
             if (OptifineHelper.isOptifineLoaded()) {
                 skyColor = OptifineHelper.getCustomSkyColor(skyColor, this.blockAccess, position.x, position.y,
@@ -876,7 +876,7 @@ public class MenuWorldRenderer {
             if (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSkyEnabled()) {
                 GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
                     .writeTransform(RenderSystem.getModelViewMatrixCopy(),
-                        new Vector4f(skyColor, 1F), new Vector3f(),
+                        ARGB.vector4fFromARGB32(skyColor), new Vector3f(),
                         new Matrix4f());
                 try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
                     .createRenderPass(() -> "Menuworld sky",
@@ -1396,11 +1396,11 @@ public class MenuWorldRenderer {
                 int b = 40;
 
                 if (OptifineHelper.isOptifineLoaded() && OptifineHelper.isCustomColors()) {
-                    Vector3fc newSkyColor = new Vector3f((float) r / 255F, (float) g / 255F, (float) b / 255F);
+                    Vec3 newSkyColor = new Vec3((double) r / 255.0D, (double) g / 255.0D, (double) b / 255.0D);
                     newSkyColor = OptifineHelper.getCustomSkyColorEnd(newSkyColor);
-                    r = (int) (newSkyColor.x() * 255.0D);
-                    g = (int) (newSkyColor.y() * 255.0D);
-                    b = (int) (newSkyColor.z() * 255.0D);
+                    r = (int) (newSkyColor.x * 255.0D);
+                    g = (int) (newSkyColor.y * 255.0D);
+                    b = (int) (newSkyColor.z * 255.0D);
                 }
                 bufferBuilder.addVertex(matrix, -100.0f, -100.0f, -100.0f)
                     .setUv(0.0f, 0.0f).setColor(r, g, b, 255);
@@ -1861,7 +1861,7 @@ public class MenuWorldRenderer {
         private void updateSurfaceFog() {
             float f = 0.25F + 0.75F * (float) this.menuWorldRenderer.renderDistanceChunks / 32.0F;
             f = 1.0F - (float) Math.pow(f, 0.25);
-            Vector3fc skyColor = this.menuWorldRenderer.getSkyColor();
+            int skyColor = this.menuWorldRenderer.getSkyColor();
 
             if (OptifineHelper.isOptifineLoaded()) {
                 if (this.menuWorldRenderer.blockAccess.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD) {
@@ -1869,27 +1869,33 @@ public class MenuWorldRenderer {
                     skyColor = OptifineHelper.getCustomSkyColor(skyColor, this.menuWorldRenderer.blockAccess, eyePos.x,
                         eyePos.y, eyePos.z);
                 } else if (this.menuWorldRenderer.blockAccess.dimensionType().skybox() == DimensionType.Skybox.END) {
-                    skyColor = OptifineHelper.getCustomSkyColorEnd(skyColor);
+                    skyColor = ARGB.color(
+                        OptifineHelper.getCustomSkyColorEnd(new Vec3(ARGB.vector3fFromRGB24(skyColor))));
                 }
             }
 
-            Vector3fc fogColor = this.menuWorldRenderer.getFogColor();
+            float skyRed = ARGB.redFloat(skyColor);
+            float skyGreen = ARGB.greenFloat(skyColor);
+            float skyBlue = ARGB.blueFloat(skyColor);
+            int fogColor = this.menuWorldRenderer.getFogColor();
 
             if (OptifineHelper.isOptifineLoaded()) {
+                Vec3 color = new Vec3(ARGB.vector3fFromRGB24(skyColor));
                 if (this.menuWorldRenderer.blockAccess.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD) {
                     Vec3 eyePos = this.menuWorldRenderer.getEyePos();
-                    fogColor = OptifineHelper.getCustomFogColor(fogColor, this.menuWorldRenderer.blockAccess, eyePos.x,
-                        eyePos.y, eyePos.z);
+                    fogColor = ARGB.color(
+                        OptifineHelper.getCustomFogColor(color, this.menuWorldRenderer.blockAccess, eyePos.x, eyePos.y,
+                            eyePos.z));
                 } else if (this.menuWorldRenderer.blockAccess.dimensionType().skybox() == DimensionType.Skybox.END) {
-                    fogColor = OptifineHelper.getCustomFogColorEnd(fogColor);
+                    fogColor = ARGB.color(OptifineHelper.getCustomFogColorEnd(color));
                 } else if (this.menuWorldRenderer.blockAccess.dimensionType().skybox() == DimensionType.Skybox.NONE) {
-                    fogColor = OptifineHelper.getCustomFogColorNether(fogColor);
+                    fogColor = ARGB.color(OptifineHelper.getCustomFogColorNether(color));
                 }
             }
 
-            this.fogColor.x = fogColor.x();
-            this.fogColor.y = fogColor.y();
-            this.fogColor.z = fogColor.z();
+            this.fogColor.x = ARGB.redFloat(fogColor);
+            this.fogColor.y = ARGB.greenFloat(fogColor);
+            this.fogColor.z = ARGB.blueFloat(fogColor);
 
             if (this.menuWorldRenderer.renderDistanceChunks >= 4) {
                 float d0 = Mth.sin(this.menuWorldRenderer.getSunAngle()) > 0.0F ? -1.0F : 1.0F;
@@ -1917,9 +1923,9 @@ public class MenuWorldRenderer {
                 }
             }
 
-            this.fogColor.x += (skyColor.x() - this.fogColor.x) * f;
-            this.fogColor.y += (skyColor.y() - this.fogColor.y) * f;
-            this.fogColor.z += (skyColor.z() - this.fogColor.z) * f;
+            this.fogColor.x += (skyRed - this.fogColor.x) * f;
+            this.fogColor.y += (skyGreen - this.fogColor.y) * f;
+            this.fogColor.z += (skyBlue - this.fogColor.z) * f;
 
             float f6 = this.menuWorldRenderer.getRainLevel();
             if (f6 > 0.0F) {
