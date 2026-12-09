@@ -96,6 +96,8 @@ dependencies {
     include(implementation("com.illposed.osc:javaosc-core:0.9") { transitive = false })
     include(implementation("com.github.bhaptics:tact-java:0.1.4"))
     include(implementation("org.java-websocket:Java-WebSocket:1.5.1"))
+    include(implementation("com.github.jnr:jffi:1.4.3")) { transitive = false }
+    bundle(implementation("com.github.jnr:jffi:1.4.3:native")) { transitive = false }
 }
 
 shadowJar {

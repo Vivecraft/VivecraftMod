@@ -46,6 +46,10 @@ subprojects {
         // for potential vulkan support
         compileOnly("org.lwjgl:lwjgl-vulkan:${rootProject.lwjgl_version}") { transitive = false }
 
+        // for arm linux openvr mixins
+        implementation("com.github.jnr:jffi:1.4.3") { transitive = false }
+        implementation("com.github.jnr:jffi:1.4.3:native") { transitive = false }
+
         // for running testing
         testImplementation("org.junit.jupiter:junit-jupiter:5.7.1")
         testRuntimeOnly("org.junit.platform:junit-platform-launcher")

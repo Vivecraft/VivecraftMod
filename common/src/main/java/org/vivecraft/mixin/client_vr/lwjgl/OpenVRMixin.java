@@ -1,9 +1,11 @@
 package org.vivecraft.mixin.client_vr.lwjgl;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.lwjgl.openvr.OpenVR;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
 
 import javax.annotation.Nullable;
 import java.util.function.LongFunction;
@@ -87,5 +89,17 @@ public abstract class OpenVRMixin {
         // VRSpatialAnchors = getGenericInterface(IVRSpatialAnchors_Version, OpenVR.IVRSpatialAnchors::new);
         // VRDebug = getGenericInterface(IVRDebug_Version, OpenVR.IVRDebug::new);
         // VRNotifications = getGenericInterface(IVRNotifications_Version, OpenVR.IVRNotifications::new);
+    }
+
+    // linux arm compatibility
+    @ModifyExpressionValue(method = "<clinit>", at = @At(value = "CONSTANT", args = "stringValue=lwjgl_openvr"))
+    private static String vivecraft$linuxArmFix(String libName) {
+        if (System.getProperty("os.name").toLowerCase().matches("linux") &&
+            System.getProperty("os.arch").toLowerCase().matches("aarch64"))
+        {
+            return "lwjgl_openvr_arm64";
+        } else {
+            return libName;
+        }
     }
 }

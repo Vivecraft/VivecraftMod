@@ -1,5 +1,6 @@
 package org.vivecraft.mixin.client_vr.lwjgl;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.lwjgl.openvr.VR;
@@ -27,6 +28,18 @@ public class VRMixin {
             return (Configuration<String>) c.newInstance("org.lwjgl.openvr.libname", StateInit_STRING.get(null));
         } catch (ClassNotFoundException | NoSuchMethodException | NoSuchFieldException | InvocationTargetException | InstantiationException | IllegalAccessException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    // linux arm compatibility
+    @ModifyExpressionValue(method = "<clinit>", at = @At(value = "CONSTANT", args = "stringValue=openvr_api"))
+    private static String vivecraft$linuxArmFix(String libName) {
+        if (System.getProperty("os.name").toLowerCase().matches("linux") &&
+            System.getProperty("os.arch").toLowerCase().matches("aarch64"))
+        {
+            return "openvr_api_arm64";
+        } else {
+            return libName;
         }
     }
 }
