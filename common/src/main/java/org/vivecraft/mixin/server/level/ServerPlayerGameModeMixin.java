@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerPlayerGameMode;
 import net.minecraft.world.level.block.state.BlockState;
@@ -14,7 +15,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.vivecraft.api.data.VRBodyPart;
 import org.vivecraft.server.ServerVRPlayers;
 import org.vivecraft.server.ServerVivePlayer;
@@ -27,6 +30,47 @@ public class ServerPlayerGameModeMixin {
     @Shadow
     @Final
     protected ServerPlayer player;
+
+    @Shadow
+    protected ServerLevel level;
+
+    @Shadow
+    private boolean isDestroyingBlock;
+
+    @Unique
+    // remember if the last block break action was done with roomscale, to send break updates correctly to clients
+    private boolean vivecraft$lastHitRoomscale;
+
+    @ModifyVariable(method = "incrementDestroyProgress", at = @At(value = "STORE", ordinal = 0), ordinal = 2)
+    private int vivecraft$roomscaleProgress(int state) {
+        ServerVivePlayer vivePlayer = ServerVRPlayers.getVivePlayer(this.player);
+        // doesn't matter if they are currently in vr, if they hit roomscale send that progress
+        if (vivePlayer != null && this.vivecraft$lastHitRoomscale) {
+            // max of 9, since 1.0 progress removes the break overlay again
+            return Math.min(9, (int) (vivePlayer.roomscaleHitProgress * 10F));
+        } else {
+            return state;
+        }
+    }
+
+    @Inject(method = "destroyBlock", at = @At("RETURN"))
+    private void vivecraft$resetProgressDestroy(CallbackInfoReturnable<Boolean> cir) {
+        ServerVivePlayer vivePlayer = ServerVRPlayers.getVivePlayer(this.player);
+        if (vivePlayer != null) {
+            vivePlayer.roomscaleHitProgress = 0F;
+        }
+    }
+
+    @Inject(method = "handleBlockBreakAction", at = @At("RETURN"))
+    private void vivecraft$setRoomscaleHit(CallbackInfo ci) {
+        ServerVivePlayer vivePlayer = ServerVRPlayers.getVivePlayer(this.player);
+        if (vivePlayer != null) {
+            this.vivecraft$lastHitRoomscale = this.isDestroyingBlock && vivePlayer.isVR() && vivePlayer.isHitRoomscale;
+            if (!this.vivecraft$lastHitRoomscale) {
+                vivePlayer.roomscaleHitProgress = 0F;
+            }
+        }
+    }
 
     @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayerGameMode;incrementDestroyProgress(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;I)F", ordinal = 0))
     private float vivecraft$wrapDestroyProgress(
