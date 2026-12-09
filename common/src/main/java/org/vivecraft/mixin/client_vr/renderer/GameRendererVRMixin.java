@@ -57,6 +57,7 @@ import org.vivecraft.mod_compat_vr.immersiveportals.ImmersivePortalsHelper;
 import org.vivecraft.mod_compat_vr.iris.IrisHelper;
 import org.vivecraft.mod_compat_vr.shaders.ShadersHelper;
 
+import java.lang.Math;
 import java.util.function.Predicate;
 
 // higher priority to apply before iris modelview alteration
@@ -248,9 +249,8 @@ public abstract class GameRendererVRMixin
                     } else {
                         if (ShadersHelper.needsSameSizeBuffers()) {
                             // in this case the default aspect is wrong, since it has the aspect of the vr view
-                            WindowExtension window = (WindowExtension) (Object) this.minecraft.getWindow();
-                            yield (float) window.vivecraft$getActualScreenWidth() /
-                                window.vivecraft$getActualScreenHeight();
+                            Vector2ic windowFramebufferSize = ((WindowExtension) (Object) this.minecraft.getWindow()).vivecraft$getActualFramebufferSize();
+                            yield (float) windowFramebufferSize.x() / windowFramebufferSize.y();
                         } else {
                             yield aspect;
                         }

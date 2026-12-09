@@ -4,6 +4,7 @@ plugins {
 
 def mixins = [
     "vivecraft.mixins.json",
+    "vivecraft.lwjgl.mixins.json",
     "vivecraft.forge.mixins.json",
 
     "vivecraft.accessories.mixins.json",
@@ -72,6 +73,7 @@ dependencies {
 
     forgeRuntimeLibrary("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}") { transitive = false }
     forgeRuntimeLibrary("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}:natives-linux") { transitive = false }
+    forgeRuntimeLibrary("fayer3:lwjgl-openvr:${rootProject.lwjgl_version}:natives-linux-arm64") { transitive = false }
     forgeRuntimeLibrary("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}:natives-macos") { transitive = false }
     forgeRuntimeLibrary("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}:natives-windows") { transitive = false }
     forgeRuntimeLibrary("com.illposed.osc:javaosc-core:0.9") { transitive = false }
@@ -81,6 +83,7 @@ dependencies {
     // shadow the natives
     bundle("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}") { transitive = false }
     bundle("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}:natives-linux") { transitive = false }
+    bundle("fayer3:lwjgl-openvr:${rootProject.lwjgl_version}:natives-linux-arm64") { transitive = false }
     bundle("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}:natives-macos") { transitive = false }
     bundle("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}:natives-windows") { transitive = false }
 
