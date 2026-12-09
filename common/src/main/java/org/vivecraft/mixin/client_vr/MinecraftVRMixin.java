@@ -49,6 +49,7 @@ import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.vivecraft.api.data.VRBodyPart;
 import org.vivecraft.client.ClientVRPlayers;
 import org.vivecraft.client.VivecraftVRMod;
@@ -89,10 +90,6 @@ import java.util.Map;
 // inject late, to let other mods disable the hud rendering
 @Mixin(value = Minecraft.class, priority = 1100)
 public abstract class MinecraftVRMixin implements MinecraftExtension {
-
-    // keeps track if an attack was initiated by pressing the attack key
-    @Unique
-    private boolean vivecraft$attackKeyDown;
 
     @Unique
     private CameraType vivecraft$lastCameraType;
@@ -404,13 +401,16 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         original.call(instance, hand);
     }
 
+    @Inject(method = "startAttack", at = @At("HEAD"))
+    private void vivecraft$resetSwingHit(CallbackInfoReturnable<Boolean> cir) {
+        ClientDataHolderVR.getInstance().swingTracker.resetLastHit();
+    }
+
     @WrapWithCondition(method = "continueAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;stopDestroyBlock()V"))
     private boolean vivecraft$destroyReset(MultiPlayerGameMode instance) {
         // only stop destroying blocks when triggered with a button
-        boolean call =
-            !VRState.VR_RUNNING || ClientDataHolderVR.getInstance().vrSettings.seated || this.vivecraft$attackKeyDown;
-        this.vivecraft$attackKeyDown = false;
-        return call;
+        return !VRState.VR_RUNNING || ClientDataHolderVR.getInstance().vrSettings.seated ||
+            !ClientDataHolderVR.getInstance().swingTracker.hasHit();
     }
 
     @WrapWithCondition(method = "continueAttack", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;missTime:I", opcode = Opcodes.PUTFIELD))
@@ -477,6 +477,13 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
             ClientDataHolderVR.getInstance().swingType = VRFirstPersonArmSwing.USE;
         }
         original.call(instance, hand);
+    }
+
+    @ModifyExpressionValue(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isEmpty()Z"))
+    private boolean vivecraft$noUseWithRoomscaleBow(boolean isEmpty) {
+        // if the roomscale bow is held, do not trigger the gamemode.useItem
+        // this makes it behave as if an empty hand would interact
+        return isEmpty || (VRState.VR_RUNNING && ClientDataHolderVR.getInstance().bowTracker.isActive(this.player));
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
@@ -681,11 +688,6 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         }
     }
 
-    @WrapWithCondition(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;startUseItem()V"))
-    private boolean vivecraft$noUseWithRoomscaleBow(Minecraft instance) {
-        return !VRState.VR_RUNNING || !ClientDataHolderVR.getInstance().bowTracker.isActive(this.player);
-    }
-
     @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;releaseUsingItem(Lnet/minecraft/world/entity/player/Player;)V"))
     private void vivecraft$sendActiveHandRelease(
         MultiPlayerGameMode instance, Player player, Operation<Void> original)
@@ -697,12 +699,6 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         if (VRState.VR_RUNNING) {
             ClientNetworking.resetActiveBodyPart();
         }
-    }
-
-    @Inject(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;startAttack()Z"))
-    private void vivecraft$markAttackKeyDown(CallbackInfo ci) {
-        // detect, if the attack button was used to destroy blocks
-        this.vivecraft$attackKeyDown = true;
     }
 
     @ModifyExpressionValue(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/MouseHandler;isMouseGrabbed()Z"))
