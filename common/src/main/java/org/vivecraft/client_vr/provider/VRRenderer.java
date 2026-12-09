@@ -616,7 +616,8 @@ public abstract class VRRenderer {
                 ).vivecraft$getActualFramebufferSize();
                 this.mirrorFramebuffer.resize(
                     Math.max(1, windowFramebufferSize.x()),
-                    Math.max(1, windowFramebufferSize.y()));
+                    Math.max(1, windowFramebufferSize.y()),
+                    Minecraft.ON_OSX);
             }
 
             // telescopes
