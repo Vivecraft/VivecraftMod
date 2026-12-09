@@ -17,13 +17,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
-import org.joml.Vector2f;
-import org.joml.Vector2fc;
-import org.joml.Vector3f;
+import org.joml.*;
 import org.lwjgl.glfw.GLFW;
 import org.vivecraft.api.client.data.CloseKeyboardContext;
 import org.vivecraft.api.client.data.RenderPass;
+import org.vivecraft.client.VivecraftVRMod;
 import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.MethodHolder;
 import org.vivecraft.client_vr.VRData;
@@ -38,6 +36,8 @@ import org.vivecraft.client_vr.render.helpers.RenderHelper;
 import org.vivecraft.client_vr.settings.AutoCalibration;
 import org.vivecraft.client_vr.settings.VRSettings;
 import org.vivecraft.common.utils.MathUtils;
+
+import java.lang.Math;
 
 public class GuiHandler {
     public static final Minecraft MC = Minecraft.getInstance();
@@ -55,26 +55,26 @@ public class GuiHandler {
     private static boolean LAST_PRESSED_CRTL;
     private static boolean LAST_PRESSED_ALT;
 
-    public static final KeyMapping KEY_LEFT_CLICK = new KeyMapping("vivecraft.key.guiLeftClick", -1,
-        "vivecraft.key.category.gui");
-    public static final KeyMapping KEY_RIGHT_CLICK = new KeyMapping("vivecraft.key.guiRightClick", -1,
-        "vivecraft.key.category.gui");
-    public static final KeyMapping KEY_MIDDLE_CLICK = new KeyMapping("vivecraft.key.guiMiddleClick", -1,
-        "vivecraft.key.category.gui");
-    public static final KeyMapping KEY_SHIFT = new KeyMapping("vivecraft.key.guiShift", -1,
-        "vivecraft.key.category.gui");
-    public static final KeyMapping KEY_CTRL = new KeyMapping("vivecraft.key.guiCtrl", -1,
-        "vivecraft.key.category.gui");
-    public static final KeyMapping KEY_ALT = new KeyMapping("vivecraft.key.guiAlt", -1,
-        "vivecraft.key.category.gui");
-    public static final KeyMapping KEY_SCROLL_UP = new KeyMapping("vivecraft.key.guiScrollUp", -1,
-        "vivecraft.key.category.gui");
-    public static final KeyMapping KEY_SCROLL_DOWN = new KeyMapping("vivecraft.key.guiScrollDown", -1,
-        "vivecraft.key.category.gui");
-    public static final KeyMapping KEY_SCROLL_AXIS = new KeyMapping("vivecraft.key.guiScrollAxis", -1,
-        "vivecraft.key.category.gui");
-    public static final HandedKeyBinding KEY_KEYBOARD_CLICK = new HandedKeyBinding("vivecraft.key.keyboardClick", -1,
-        "vivecraft.key.category.keyboard")
+    public static final KeyMapping KEY_LEFT_CLICK = new KeyMapping("vivecraft.key.guiLeftClick",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+    public static final KeyMapping KEY_RIGHT_CLICK = new KeyMapping("vivecraft.key.guiRightClick",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+    public static final KeyMapping KEY_MIDDLE_CLICK = new KeyMapping("vivecraft.key.guiMiddleClick",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+    public static final KeyMapping KEY_SHIFT = new KeyMapping("vivecraft.key.guiShift",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+    public static final KeyMapping KEY_CTRL = new KeyMapping("vivecraft.key.guiCtrl",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+    public static final KeyMapping KEY_ALT = new KeyMapping("vivecraft.key.guiAlt",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+    public static final KeyMapping KEY_SCROLL_UP = new KeyMapping("vivecraft.key.guiScrollUp",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+    public static final KeyMapping KEY_SCROLL_DOWN = new KeyMapping("vivecraft.key.guiScrollDown",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+    public static final KeyMapping KEY_SCROLL_AXIS = new KeyMapping("vivecraft.key.guiScrollAxis",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryGui);
+    public static final HandedKeyBinding KEY_KEYBOARD_CLICK = new HandedKeyBinding("vivecraft.key.keyboardClick",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryKeyboard)
     {
         @Override
         public boolean isPriorityOnController(ControllerType type) {
@@ -85,8 +85,8 @@ public class GuiHandler {
             }
         }
     };
-    public static final HandedKeyBinding KEY_KEYBOARD_SHIFT = new HandedKeyBinding("vivecraft.key.keyboardShift", -1,
-        "vivecraft.key.category.keyboard")
+    public static final HandedKeyBinding KEY_KEYBOARD_SHIFT = new HandedKeyBinding("vivecraft.key.keyboardShift",
+        GLFW.GLFW_KEY_UNKNOWN, VivecraftVRMod.INSTANCE.categoryKeyboard)
     {
         @Override
         public boolean isPriorityOnController(ControllerType type) {
@@ -186,11 +186,10 @@ public class GuiHandler {
         }
         if (oldWidth != GUI_WIDTH) {
             // move cursor to right position
+            Vector2ic windowSize = ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualWindowSize();
             InputSimulator.setMousePos(
-                MC.mouseHandler.xpos() * ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualScreenWidth() /
-                    oldWidth,
-                MC.mouseHandler.ypos() * ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualScreenHeight() /
-                    oldHeight);
+                MC.mouseHandler.xpos() * windowSize.x() / oldWidth,
+                MC.mouseHandler.ypos() * windowSize.y() / oldHeight);
             CONTROLLER_MOUSE_X *= (double) GUI_WIDTH / oldWidth;
             CONTROLLER_MOUSE_Y *= (double) GUI_HEIGHT / oldHeight;
             return true;
@@ -234,13 +233,10 @@ public class GuiHandler {
 
         if (CONTROLLER_MOUSE_VALID) {
             // mouse on screen
+            Vector2ic windowSize = ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualWindowSize();
             InputSimulator.setMousePos(
-                CONTROLLER_MOUSE_X * (((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualScreenWidth() /
-                    (double) MC.getWindow().getScreenWidth()
-                ),
-                CONTROLLER_MOUSE_Y * (((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualScreenHeight() /
-                    (double) MC.getWindow().getScreenHeight()
-                ));
+                CONTROLLER_MOUSE_X * (windowSize.x() / (double) MC.getWindow().getScreenWidth()),
+                CONTROLLER_MOUSE_Y * (windowSize.y() / (double) MC.getWindow().getScreenHeight()));
         }
     }
 
@@ -529,7 +525,8 @@ public class GuiHandler {
         Vector3f guilocal = new Vector3f();
         float scale = GUI_SCALE;
 
-        boolean forceGuiToHUD = DH.vrSettings.forceGuiToHUD && MC.level != null && !MethodHolder.isInMenuRoom();
+        boolean forceGuiToHUD =
+            DH.vrSettings.forceGuiToHUD && MC.screen != null && MC.level != null && !MethodHolder.isInMenuRoom();
 
         if (GUI_POS_ROOM == null || forceGuiToHUD) {
             guirot = null;

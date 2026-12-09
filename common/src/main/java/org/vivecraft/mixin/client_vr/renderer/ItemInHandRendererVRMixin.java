@@ -36,6 +36,7 @@ import org.vivecraft.client_vr.render.VivecraftItemRendering;
 import org.vivecraft.client_vr.render.helpers.VREffectsHelper;
 import org.vivecraft.client_vr.settings.VRSettings;
 import org.vivecraft.data.ViveItems;
+import org.vivecraft.mod_compat_vr.alexcaves.AlexCavesHelper;
 import org.vivecraft.mod_compat_vr.optifine.OptifineHelper;
 
 @Mixin(value = ItemInHandRenderer.class, priority = 999)
@@ -191,7 +192,11 @@ public abstract class ItemInHandRendererVRMixin {
 
             if (transformType == VivecraftItemRendering.VivecraftItemTransformType.MAP) {
                 RenderSystem.disableCull();
-                this.renderMap(poseStack, buffer, combinedLight, itemStack);
+                if (AlexCavesHelper.isLoaded() && AlexCavesHelper.isCaveMap(itemStack)) {
+                    AlexCavesHelper.renderCaveMap(poseStack, buffer, combinedLight, itemStack);
+                } else {
+                    this.renderMap(poseStack, buffer, combinedLight, itemStack);
+                }
             } else if (transformType == VivecraftItemRendering.VivecraftItemTransformType.TELESCOPE) {
                 if (dh.currentPass != RenderPass.SCOPEL && dh.currentPass != RenderPass.SCOPER) {
                     poseStack.pushPose();

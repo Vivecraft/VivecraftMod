@@ -31,6 +31,7 @@ subprojects {
         }
         implementation("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}") { transitive = false }
         implementation("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}:natives-linux") { transitive = false }
+        implementation("fayer3:lwjgl-openvr:${rootProject.lwjgl_version}:natives-linux-arm64") { transitive = false }
         implementation("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}:natives-macos") { transitive = false }
         implementation("org.lwjgl:lwjgl-openvr:${rootProject.lwjgl_version}:natives-windows") { transitive = false }
 
@@ -339,6 +340,22 @@ allprojects {
             filter {
                 // discords are always just numbers
                 includeGroupByRegex "^\\d*\$"
+            }
+        }
+
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = "GitHub"
+                    url = "https://github.com/"
+                    patternLayout {
+                        artifact '/[organisation]/[module]/releases/download/[revision]/[classifier].jar'
+                    }
+                    metadataSources { artifact() }
+                }
+            }
+            filter {
+
             }
         }
     }

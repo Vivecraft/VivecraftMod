@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "org.vivecraft.mixin",
+  "plugin": "org.vivecraft.MixinConfig",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "client_vr.lwjgl.VRApplicationsMixin",
+    "client_vr.lwjgl.VRChaperoneMixin",
+    "client_vr.lwjgl.VRCompositorMixin",
+    "client_vr.lwjgl.VRInputMixin",
+    "client_vr.lwjgl.VRMixin",
+    "client_vr.lwjgl.VRRenderModelsMixin",
+    "client_vr.lwjgl.VRSettingsMixin",
+    "client_vr.lwjgl.VRSystemMixin"
+  ],
+  "minVersion": "0.8.4"
+}

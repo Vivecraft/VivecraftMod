@@ -25,7 +25,7 @@ public class SparkParticleMixin implements SparkParticleExtension {
         VertexConsumer buffer, Camera camera, float partialTick, CallbackInfo ci)
     {
         if (!ClientDataHolderVR.getInstance().vrSettings.selfButtSparklesInFirstPerson &&
-            camera.getEntity().getUUID().equals(this.vivecraft$playerUUID) &&
+            camera.getEntity() != null && camera.getEntity().getUUID().equals(this.vivecraft$playerUUID) &&
             ((!VRState.VR_RUNNING && !camera.isDetached()) || (VRState.VR_RUNNING &&
                 Stream.of(RenderPass.LEFT, RenderPass.RIGHT, RenderPass.CENTER)
                     .anyMatch(pass -> ClientDataHolderVR.getInstance().currentPass == pass)
