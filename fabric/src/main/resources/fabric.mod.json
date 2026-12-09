@@ -26,6 +26,7 @@
   },
   "mixins": [
     "vivecraft.mixins.json",
+    "vivecraft.lwjgl.mixins.json",
     "vivecraft.fabric.mixins.json",
     "vivecraft.accessories.mixins.json",
     "vivecraft.alexmobs.mixins.json",
@@ -40,6 +41,7 @@
     "vivecraft.epicfight.mixins.json",
     "vivecraft.iris.mixins.json",
     "vivecraft.mca.mixins.json",
+    "vivecraft.mine_and_slash.mixins.json",
     "vivecraft.modefite.mixins.json",
     "vivecraft.modmenu.mixins.json",
     "vivecraft.optifine.mixins.json",

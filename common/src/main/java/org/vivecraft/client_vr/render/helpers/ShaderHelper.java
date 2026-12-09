@@ -20,7 +20,6 @@ import org.lwjgl.opengl.GL43;
 import org.vivecraft.api.client.data.RenderPass;
 import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.extensions.GameRendererExtension;
-import org.vivecraft.client_vr.extensions.WindowExtension;
 import org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler;
 import org.vivecraft.client_vr.render.MirrorNotification;
 import org.vivecraft.client_vr.render.VRShaders;
@@ -367,8 +366,8 @@ public class ShaderHelper {
             RenderTarget rightEye = DATA_HOLDER.vrRenderer.framebufferEye[DATA_HOLDER.vrSettings.dualMirrorSwap ? 0 :
                 1];
 
-            int screenWidth = ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualScreenWidth() / 2;
-            int screenHeight = ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualScreenHeight();
+            int screenWidth = MC.mainRenderTarget.width / 2;
+            int screenHeight = MC.mainRenderTarget.height;
 
             if (leftEye != null) {
                 ShaderHelper.blitToScreen(leftEye, 0, screenWidth, screenHeight, 0, 0.0F, 0.0F,
@@ -420,8 +419,8 @@ public class ShaderHelper {
             //
             if (source != null) {
                 ShaderHelper.blitToScreen(source,
-                    0, ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualScreenWidth(),
-                    ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualScreenHeight(), 0,
+                    0, MC.mainRenderTarget.width,
+                    MC.mainRenderTarget.height, 0,
                     xCrop, yCrop, keepAspect, false, flip);
             }
             if (source != GuiHandler.GUI_FRAMEBUFFER) {
@@ -436,8 +435,8 @@ public class ShaderHelper {
     public static void doMixedRealityMirror() {
         // set viewport to fullscreen, since it would be still on the one from the last pass
         RenderSystem.viewport(0, 0,
-            ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualScreenWidth(),
-            ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualScreenHeight());
+            MC.mainRenderTarget.width,
+            MC.mainRenderTarget.height);
 
         Vector3f camPlayer = DATA_HOLDER.vrPlayer.vrdata_room_pre.getHeadPivotF()
             .sub(DATA_HOLDER.vrPlayer.vrdata_room_pre.getEye(RenderPass.THIRD).getPositionF());

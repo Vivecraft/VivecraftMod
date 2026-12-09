@@ -12,9 +12,10 @@ public class GuiVRControls extends GuiVROptionsBase {
         new VROptionEntry(VRSettings.VrOptions.DUMMY, true),
         new VROptionEntry(VRSettings.VrOptions.DUMMY, true),
         new VROptionEntry(VRSettings.VrOptions.DUMMY, true),
-        new VROptionEntry(VRSettings.VrOptions.DUMMY, true),
         new VROptionEntry(VRSettings.VrOptions.REVERSE_HANDS),
         new VROptionEntry(VRSettings.VrOptions.REVERSE_BOW),
+        new VROptionEntry(VRSettings.VrOptions.SWAP_CONTROLS),
+        new VROptionEntry(VRSettings.VrOptions.DUMMY, false),
         new VROptionEntry(VRSettings.VrOptions.INGAME_BINDINGS_IN_GUI),
         new VROptionEntry(VRSettings.VrOptions.ALLOW_ADVANCED_BINDINGS),
         new VROptionEntry(VRSettings.VrOptions.RIGHT_CLICK_DELAY),
@@ -38,7 +39,7 @@ public class GuiVRControls extends GuiVROptionsBase {
     public void render(PoseStack poseStack, int mouseX, int mouseY, float partialTick) {
         super.render(poseStack, mouseX, mouseY, partialTick);
 
-        int middle = 240 / 2 - this.minecraft.font.lineHeight / 2 - 24;
+        int middle = 240 / 2 - this.minecraft.font.lineHeight / 2 - 44;
         int lineHeight = this.minecraft.font.lineHeight + 3;
 
         drawCenteredString(poseStack, this.minecraft.font, Component.translatable("vivecraft.messages.controls.1"),

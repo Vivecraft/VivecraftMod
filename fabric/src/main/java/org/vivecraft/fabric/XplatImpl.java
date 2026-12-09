@@ -23,6 +23,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSpecialEffects;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.FluidState;
+import org.lwjgl.glfw.GLFW;
 import org.vivecraft.Xloader;
 import org.vivecraft.Xplat;
 import org.vivecraft.common.network.packet.c2s.VivecraftPayloadC2S;
@@ -105,7 +106,7 @@ public class XplatImpl implements Xplat {
     }
 
     public static int getKeyModifierKey(KeyMapping keyMapping) {
-        return -1;
+        return GLFW.GLFW_KEY_UNKNOWN;
     }
 
     public static boolean isFakePlayer(ServerPlayer player) {
