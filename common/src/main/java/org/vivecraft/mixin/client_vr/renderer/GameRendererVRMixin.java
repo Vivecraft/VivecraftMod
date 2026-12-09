@@ -24,14 +24,12 @@ import net.minecraft.util.profiling.Profiler;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.vivecraft.api.client.data.RenderPass;
@@ -48,6 +46,7 @@ import org.vivecraft.client_vr.render.helpers.graphics.GraphicsHelper;
 import org.vivecraft.client_vr.render.renderstates.VRRenderState;
 import org.vivecraft.client_xr.render_pass.RenderPassManager;
 import org.vivecraft.client_xr.render_pass.RenderPassType;
+import org.vivecraft.mod_compat_vr.optifine.OptifineHelper;
 
 // higher priority to apply before iris modelview alteration
 @Mixin(value = GameRenderer.class, priority = 900)
@@ -282,18 +281,38 @@ public abstract class GameRendererVRMixin
         }
     }
 
-    @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))
-    private boolean vivecraft$noDepthClearInVR(CommandEncoder instance, GpuTexture gpuTexture, double clearDepth) {
-        return RenderPassType.isVanilla();
+    @Group(name = "noDepthClear", min = 1, max = 1)
+    @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;render3dHud(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/OptionsRenderState;Z)V"), expect = 0, require = 0)
+    private boolean vivecraft$noDepthClearInVR(
+        GameRenderer instance, CameraRenderState cameraState, PlayerRenderState playerState,
+        OptionsRenderState optionsState, boolean consistentDepthRequired)
+    {
+        return vivecraft$shouldDrawHand();
     }
 
-
-    @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ScreenEffectRenderer;submit(ZZFLnet/minecraft/client/renderer/SubmitNodeCollector;Z)V"))
-    private boolean vivecraft$noScreenEffectsInVR(
-        ScreenEffectRenderer instance, boolean isFirstPerson, boolean isSleeping, float partialTicks,
-        SubmitNodeCollector submitNodeCollector, boolean hideGui)
+    @Group(name = "noDepthClear", min = 1, max = 1)
+    @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;render3dHud(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/OptionsRenderState;ZLorg/joml/Matrix4f;)V"), expect = 0, require = 0)
+    private boolean vivecraft$noDepthClearInVROptifine(
+        GameRenderer instance, CameraRenderState cameraState, PlayerRenderState playerState,
+        OptionsRenderState optionsState, boolean consistentDepthRequired, Matrix4f projection)
     {
-        return RenderPassType.isVanilla();
+        return vivecraft$shouldDrawHand();
+    }
+
+    @Unique
+    private boolean vivecraft$shouldDrawHand() {
+        if (RenderPassType.isVanilla()) {
+            return true;
+        } else {
+            // end frame for optifine shaders
+            if (OptifineHelper.isOptifineLoaded()) {
+                OptifineHelper.endShaderFrame();
+            }
+
+            // setup the fog for post, since that would happen inside this
+            RenderSystem.setShaderFog(this.fogRenderer.getBuffer(FogRenderer.FogMode.NONE));
+            return false;
+        }
     }
 
     @WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/DebugCrosshairRenderer;render(Lnet/minecraft/client/renderer/state/level/CameraRenderState;I)V"))
