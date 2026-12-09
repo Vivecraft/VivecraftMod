@@ -125,6 +125,7 @@ public class BlockInteractionModule implements InteractModule {
                 net.minecraft.world.level.Level.class,
                 BlockPos.class,
                 net.minecraft.world.entity.player.Player.class,
+                InteractionHand.class,
                 BlockHitResult.class);
             this.rightClickable.add(oclass);
         } catch (Throwable ignored) {
