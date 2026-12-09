@@ -9,7 +9,7 @@ import org.vivecraft.client.utils.JNIUtils;
 import org.vivecraft.client_vr.extensions.OsArchDependentMixin;
 
 @OsArchDependentMixin("linux_aarch64")
-@Mixin(VRCompositor.class)
+@Mixin(value = VRCompositor.class, remap = false)
 public class VRCompositorMixin {
 
     @WrapOperation(method = "nVRCompositor_Submit", at = @At(value = "INVOKE", target = "Lorg/lwjgl/system/JNI;callPPI(IJJIJ)I"))

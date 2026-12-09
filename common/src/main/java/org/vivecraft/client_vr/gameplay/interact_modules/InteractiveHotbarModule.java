@@ -218,7 +218,7 @@ public class InteractiveHotbarModule implements DebugRenderModule, InteractModul
         float size = 0.06F * world.worldScale;
 
         // show hotbar center
-        DebugRenderHelper.renderLine(MathUtils.GREEN,
+        DebugRenderHelper.renderLine(poseStack, MathUtils.GREEN,
             MathUtils.subtractToVector3f(barStart, cam),
             MathUtils.subtractToVector3f(barEnd, cam));
 

@@ -9,7 +9,7 @@ import org.vivecraft.client.utils.JNIUtils;
 import org.vivecraft.client_vr.extensions.OsArchDependentMixin;
 
 @OsArchDependentMixin("linux_aarch64")
-@Mixin(VRChaperone.class)
+@Mixin(value = VRChaperone.class, remap = false)
 public class VRChaperoneMixin {
 
     @WrapOperation(method = "nVRChaperone_GetPlayAreaSize", at = @At(value = "INVOKE", target = "Lorg/lwjgl/system/JNI;callPPZ(JJJ)Z"))

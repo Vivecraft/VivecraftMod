@@ -13,7 +13,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 
 @OsArchDependentMixin("linux_aarch64")
-@Mixin(VR.class)
+@Mixin(value = VR.class, remap = false)
 public class VRMixin {
     @SuppressWarnings({"unchecked", "rawtypes"})
     @WrapOperation(method = "<clinit>", at = @At(value = "FIELD", target = "Lorg/lwjgl/system/Configuration;OPENVR_LIBRARY_NAME:Lorg/lwjgl/system/Configuration;"))

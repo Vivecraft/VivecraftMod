@@ -9,7 +9,7 @@ import org.vivecraft.client.utils.JNIUtils;
 import org.vivecraft.client_vr.extensions.OsArchDependentMixin;
 
 @OsArchDependentMixin("linux_aarch64")
-@Mixin(VRSettings.class)
+@Mixin(value = VRSettings.class, remap = false)
 public class VRSettingsMixin {
 
     @WrapOperation(method = "nVRSettings_SetBool", at = @At(value = "INVOKE", target = "Lorg/lwjgl/system/JNI;callPPPV(JJZJJ)V"))

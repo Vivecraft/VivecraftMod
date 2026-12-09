@@ -9,7 +9,7 @@ import org.vivecraft.client.utils.JNIUtils;
 import org.vivecraft.client_vr.extensions.OsArchDependentMixin;
 
 @OsArchDependentMixin("linux_aarch64")
-@Mixin(VRInput.class)
+@Mixin(value = VRInput.class, remap = false)
 public class VRInputMixin {
 
     @WrapOperation(method = "nVRInput_GetDigitalActionData", at = @At(value = "INVOKE", target = "Lorg/lwjgl/system/JNI;callJPJI(JJIJJ)I"))

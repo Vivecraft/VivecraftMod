@@ -9,7 +9,7 @@ import org.vivecraft.client.utils.JNIUtils;
 import org.vivecraft.client_vr.extensions.OsArchDependentMixin;
 
 @OsArchDependentMixin("linux_aarch64")
-@Mixin(VRApplications.class)
+@Mixin(value = VRApplications.class, remap = false)
 public class VRApplicationsMixin {
 
     @WrapOperation(method = "nVRApplications_AddApplicationManifest", at = @At(value = "INVOKE", target = "Lorg/lwjgl/system/JNI;callPI(JZJ)I"))

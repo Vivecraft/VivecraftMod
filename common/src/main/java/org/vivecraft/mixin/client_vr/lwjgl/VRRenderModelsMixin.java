@@ -9,7 +9,7 @@ import org.vivecraft.client.utils.JNIUtils;
 import org.vivecraft.client_vr.extensions.OsArchDependentMixin;
 
 @OsArchDependentMixin("linux_aarch64")
-@Mixin(VRRenderModels.class)
+@Mixin(value = VRRenderModels.class, remap = false)
 public class VRRenderModelsMixin {
 
     @WrapOperation(method = "nVRRenderModels_GetComponentStateForDevicePath", at = @At(value = "INVOKE", target = "Lorg/lwjgl/system/JNI;callPPJPPZ(JJJJJJ)Z"))
