@@ -109,6 +109,12 @@ shadowJar {
         project.configurations.bundle
     ]
     archiveClassifier.set("dev-shadow")
+
+    // we only need the aarch64-linux natives of jffi
+    exclude { details ->
+        if (details.path == 'jni') return false
+        return details.path.startsWith('jni/') && !details.path.startsWith('jni/aarch64-Linux')
+    }
 }
 
 remapJar {

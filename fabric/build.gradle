@@ -99,6 +99,23 @@ remapJar {
     input.set shadowJar.archiveFile
     dependsOn shadowJar
     archiveClassifier.set('fabric')
+    doLast {
+        // we only need the aarch64-linux natives of jffi
+        java.nio.file.FileSystems.newFileSystem(archiveFile.get().asFile.toPath(), (ClassLoader) null)
+            .withCloseable { outerFs ->
+                def innerJar = outerFs.getPath("META-INF/jars/jffi-1.4.3-native.jar")
+                java.nio.file.FileSystems.newFileSystem(innerJar, (ClassLoader) null)
+                    .withCloseable { innerFs ->
+                        java.nio.file.Files.walk(innerFs.getPath("/"))
+                            .sorted(Comparator.reverseOrder()).each { path ->
+                            def name = path.toString()
+                            if (name.startsWith("/jni/") && !name.startsWith("/jni/aarch64-Linux")) {
+                                java.nio.file.Files.delete(path)
+                            }
+                        }
+                    }
+            }
+    }
 }
 
 jar {
