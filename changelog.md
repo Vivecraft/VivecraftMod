@@ -1,6 +1,7 @@
 - hotbar slots in the radial menu now show the item in that slot by default, can be changed in the radial menu settings
 - add option to not reverse inputs with reversed hands
 - vr player destroy progress is now correctly synced if the server mod is updated
+- add linux arm natives for 1.18.2-26.1, allowing vivecraft to run natively on the steam frame
 - fix interactive hotbar interaction area scaling incorrectly with changed gui scale
 - fix blocks not being interactable while holding the roomscale bow
 - fix crosshair not rendering with gui at hud position enabled
