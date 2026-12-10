@@ -62,10 +62,22 @@ jobs:
         uses: actions/checkout@v6
         with:
           ref: ${{ matrix.branch }}
+      - name: get info from properties
+        id: properties
+        run: |
+          source <(grep -E '^(minecraft_version|mod_version|java_version|archives_base_name|mod_name)=' gradle.properties)
+          
+          # use archives_base_name if it exists, else use mod_name
+          final_name="${archives_base_name:+${archives_base_name^}}"
+          final_name="${final_name:-${mod_name}}"
+          
+          echo "mod_name=${final_name} ${minecraft_version}-${mod_version}" >> $GITHUB_OUTPUT
+          echo "mod_version=${minecraft_version}-${mod_version}" >> $GITHUB_OUTPUT
+          echo "java_version=${java_version}" >> $GITHUB_OUTPUT
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
-          java-version: '21'
+          java-version: ${{ steps.properties.outputs.java_version }}
           distribution: 'temurin'
           architecture: x64
           cache: gradle
@@ -101,17 +113,6 @@ jobs:
       #        env:
       #          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       #        run: ./gradlew publish
-      - name: get info from properties
-        id: properties
-        run: |
-          source <(grep -E '^(minecraft_version|mod_version|archives_base_name|mod_name)=' gradle.properties)
-          
-          # use archives_base_name if it exists, else use mod_name
-          final_name="${archives_base_name:+${archives_base_name^}}"
-          final_name="${final_name:-${mod_name}}"
-          
-          echo "mod_name=${final_name} ${minecraft_version}-${mod_version}" >> $GITHUB_OUTPUT
-          echo "mod_version=${minecraft_version}-${mod_version}" >> $GITHUB_OUTPUT
       - name: get info from jars/source
         id: info
         uses: fayer3/build-parse-action@main
