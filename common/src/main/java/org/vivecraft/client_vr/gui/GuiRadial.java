@@ -89,9 +89,9 @@ public class GuiRadial extends TwoHandedScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        this.extractBackground(graphics, mouseX, mouseY, partialTick);
-        super.extractRenderState(graphics, 0, 0, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        this.extractBackground(graphics);
+        super.extractRenderState(graphics);
     }
 
     /**
@@ -137,7 +137,7 @@ public class GuiRadial extends TwoHandedScreen {
         // second half of buttons should be on the left side
         x *= index > numButtons / 2 ? -1 : 1;
 
-        return new Button.Builder(Component.translatable(label), action)
+        return Button.builder(Component.translatable(label), action)
             .size(buttonWidth, 20)
             .pos(centerX + x - buttonWidth / 2, centerY + y - 10)
             .build();

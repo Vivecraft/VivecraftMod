@@ -162,6 +162,7 @@ public abstract class LevelRendererVRMixin implements ResourceManagerReloadListe
             {
                 try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
                     .createRenderPass(() -> "Vivecraft vr stuff final",
+                        RenderPassLayouts.COLOR_DEPTH,
                         this.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
                         this.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
                 {
@@ -194,6 +195,7 @@ public abstract class LevelRendererVRMixin implements ResourceManagerReloadListe
 
         // render
         try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Gizmos",
+            RenderPassLayouts.COLOR_DEPTH,
             this.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
             this.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.of(0.0)))
         {

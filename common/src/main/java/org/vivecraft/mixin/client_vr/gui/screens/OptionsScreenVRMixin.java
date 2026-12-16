@@ -47,7 +47,7 @@ public class OptionsScreenVRMixin extends Screen {
     @Inject(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/layouts/GridLayout;<init>()V"))
     private void vivecraft$addVivecraftSettings(CallbackInfo ci, @Local(ordinal = 0) LinearLayout header) {
         if (ClientDataHolderVR.getInstance().vrSettings.vrSettingsButtonEnabled) {
-            this.vivecraft$settings = new Button.Builder(Component.translatable("vivecraft.options.screen.main.button"),
+            this.vivecraft$settings = Button.builder(Component.translatable("vivecraft.options.screen.main.button"),
                 (p) -> {
                     Minecraft.getInstance().options.save();
                     Minecraft.getInstance().gui.setScreen(new GuiMainVRSettings(this));

@@ -27,7 +27,7 @@ import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.QuaternionfHistory;
 import org.vivecraft.client_vr.VRData;
 import org.vivecraft.client_vr.Vector3fHistory;
-import org.vivecraft.client_vr.extensions.HudExtension;
+import org.vivecraft.client_vr.extensions.PlayerTabOverlayExtension;
 import org.vivecraft.client_vr.extensions.WindowExtension;
 import org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler;
 import org.vivecraft.client_vr.gameplay.screenhandlers.KeyboardHandler;
@@ -637,8 +637,8 @@ public abstract class MCVR {
                     screenHeight--;
                 }
 
-                float hPos = (float) this.mc.mouseHandler.xpos() / (float) screenWidth * hRange - (hRange * 0.5F);
-                float vPos = (float) -this.mc.mouseHandler.ypos() / (float) screenHeight * vRange + (vRange * 0.5F);
+                float hPos = (float) this.mc.mouseHandler.xpos / (float) screenWidth * hRange - (hRange * 0.5F);
+                float vPos = (float) -this.mc.mouseHandler.ypos / (float) screenHeight * vRange + (vRange * 0.5F);
 
                 float rotStart = this.dh.vrSettings.keyholeX;
                 float rotSpeed = 20.0F * this.dh.vrSettings.xSensitivity;
@@ -647,7 +647,7 @@ public abstract class MCVR {
 
                 // Scaled 0...1 from rotStart to FOV edge
                 float rotMul = (Math.abs(hPos) - rotStart) / (hRange * 0.5F - rotStart);
-                double xPos = this.mc.mouseHandler.xpos();
+                double xPos = this.mc.mouseHandler.xpos;
 
                 Vector3f hmdDir = this.getHmdVector();
 
@@ -667,7 +667,7 @@ public abstract class MCVR {
 
                 float ySpeed = 0.5F * this.dh.vrSettings.ySensitivity;
 
-                this.aimPitch = Mth.clamp(this.aimPitch + vPos * ySpeed, -89.9F, 89.9F);
+                this.aimPitch = Math.clamp(this.aimPitch + vPos * ySpeed, -89.9F, 89.9F);
 
                 Vector2ic windowSize = ((WindowExtension) (Object) this.mc.getWindow()).vivecraft$getActualWindowSize();
 
@@ -1005,8 +1005,8 @@ public abstract class MCVR {
 
         // player list
         if (MOD.keyTogglePlayerList.consumeClick()) {
-            ((HudExtension) this.mc.gui.hud).vivecraft$setShowPlayerList(
-                !((HudExtension) this.mc.gui.hud).vivecraft$getShowPlayerList());
+            ((PlayerTabOverlayExtension) this.mc.gui.hud.getTabList()).vivecraft$setShowPlayerList(
+                !((PlayerTabOverlayExtension) this.mc.gui.hud.getTabList()).vivecraft$getShowPlayerList());
         }
 
         // screenshot cam

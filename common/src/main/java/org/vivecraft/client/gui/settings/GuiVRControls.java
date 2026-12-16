@@ -36,8 +36,8 @@ public class GuiVRControls extends GuiVROptionsBase {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         int middle = 240 / 2 - this.minecraft.font.lineHeight / 2 - 44;
         int lineHeight = this.minecraft.font.lineHeight + 3;

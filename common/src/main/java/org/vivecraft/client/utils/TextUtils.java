@@ -106,7 +106,7 @@ public class TextUtils {
         FormattedText text, int width, Font font, @Nullable FormattedText linePrefix)
     {
         ComponentCollector componentcollector = new ComponentCollector();
-        text.visit((style, str) -> {
+        text.visitUnbounded((style, str) -> {
             componentcollector.append(FormattedText.of(str, style));
             return Optional.empty();
         }, Style.EMPTY);

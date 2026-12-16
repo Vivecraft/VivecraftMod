@@ -64,22 +64,22 @@ public abstract class GuiVROptionsBase extends Screen {
         search.setTooltip(Tooltip.create(Component.translatable("vivecraft.options.screen.search")));
         this.addRenderableWidget(search);
 
-        this.addRenderableWidget(this.btnDone = new Button.Builder(Component.translatable("gui.back"), (p) -> {
-            if (!this.onDoneClicked()) {
-                this.dataHolder.vrSettings.saveOptions();
-                this.minecraft.gui.setScreen(this.lastScreen);
-            }
-        })
+        this.addRenderableWidget(this.btnDone = Button.builder(Component.translatable("gui.back"), (p) -> {
+                if (!this.onDoneClicked()) {
+                    this.dataHolder.vrSettings.saveOptions();
+                    this.minecraft.gui.setScreen(this.lastScreen);
+                }
+            })
             .pos(this.width / 2 + 5, this.height - 30)
             .size(150, 20)
             .build());
 
         this.addRenderableWidget(
-            this.btnDefaults = new Button.Builder(Component.translatable("vivecraft.gui.loaddefaults"), (p) -> {
-                this.loadDefaults();
-                this.dataHolder.vrSettings.saveOptions();
-                this.reinit = true;
-            })
+            this.btnDefaults = Button.builder(Component.translatable("vivecraft.gui.loaddefaults"), (p) -> {
+                    this.loadDefaults();
+                    this.dataHolder.vrSettings.saveOptions();
+                    this.reinit = true;
+                })
                 .pos(this.width / 2 - 155, this.height - 30)
                 .size(150, 20)
                 .build());
@@ -239,7 +239,7 @@ public abstract class GuiVROptionsBase extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         if (this.reinit) {
             this.reinit = false;
             // remember selected option
@@ -254,23 +254,23 @@ public abstract class GuiVROptionsBase extends Screen {
             }
         }
 
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
 
         if (this.visibleList != null) {
-            this.visibleList.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            this.visibleList.extractRenderState(graphics);
         }
 
         graphics.centeredText(this.font, Component.translatable(this.vrTitle), this.width / 2, 15, 0xFFFFFFFF);
 
         if (this.btnDefaults != null) {
-            this.btnDefaults.visible = this.drawDefaultButtons;
+            this.btnDefaults.setVisible(this.drawDefaultButtons);
         }
 
         if (this.btnDone != null) {
-            this.btnDone.visible = this.drawDefaultButtons;
+            this.btnDone.setVisible(this.drawDefaultButtons);
         }
 
-        renderTooltip(graphics, mouseX, mouseY);
+        renderTooltip(graphics);
     }
 
     protected void actionPerformed(AbstractWidget widget) {}
@@ -342,7 +342,7 @@ public abstract class GuiVROptionsBase extends Screen {
             super.charTyped(characterEvent);
     }
 
-    private void renderTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    private void renderTooltip(GuiGraphicsExtractor graphics) {
         GuiEventListener hover = null;
 
         if (this.minecraft.getLastInputType().isKeyboard()) {
@@ -352,7 +352,9 @@ public abstract class GuiVROptionsBase extends Screen {
         // find active button
         if (hover == null) {
             for (GuiEventListener child : children()) {
-                if (child instanceof AbstractWidget widget && this.isMouseOver(widget, mouseX, mouseY)) {
+                if (child instanceof AbstractWidget widget &&
+                    this.isMouseOver(widget, graphics.mouseX(), graphics.mouseY()))
+                {
                     hover = child;
                 }
             }
@@ -366,7 +368,7 @@ public abstract class GuiVROptionsBase extends Screen {
     }
 
     private boolean isMouseOver(AbstractWidget widget, double mouseX, double mouseY) {
-        return widget.visible && mouseX >= widget.getX() && mouseY >= widget.getY() &&
+        return widget.isVisible() && mouseX >= widget.getX() && mouseY >= widget.getY() &&
             mouseX < (widget.getX() + widget.getWidth()) && mouseY < (widget.getY() + widget.getHeight());
     }
 }

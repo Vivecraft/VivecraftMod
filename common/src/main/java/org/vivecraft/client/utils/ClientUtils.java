@@ -215,7 +215,7 @@ public class ClientUtils {
                             MC.level.playLocalSound(controllerPos.x(), controllerPos.y(), controllerPos.z(),
                                 soundEvent.value(), SoundSource.NEUTRAL, 0.3F, 0.1F, false);
                         } else {
-                            MC.getSoundManager().play(SimpleSoundInstance.forUI(soundEvent.value(), 0.1F, 0.3F));
+                            MC.getSoundManager().play(SimpleSoundInstance.forUI(soundEvent, 0.1F, 0.3F));
                         }
                     });
             }

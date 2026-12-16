@@ -23,8 +23,6 @@ accessible method net/minecraft/client/Minecraft startUseItem ()V
 # to switch rendertargets for VR passes
 mutable field net/minecraft/client/renderer/GameRenderer mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
 accessible field net/minecraft/client/renderer/GameRenderer mainRenderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
-mutable field net/minecraft/client/renderer/SkyRenderer renderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
-accessible field net/minecraft/client/renderer/SkyRenderer renderTarget Lcom/mojang/blaze3d/pipeline/RenderTarget;
 accessible field com/mojang/blaze3d/pipeline/RenderTarget depthFormat Lcom/mojang/renderpearl/api/GpuFormat;
 
 # XR Camera
@@ -40,6 +38,10 @@ accessible field net/minecraft/client/KeyMapping clickCount I
 accessible method net/minecraft/client/KeyMapping release ()V
 accessible method net/minecraft/client/ToggleKeyMapping release ()V
 accessible field net/minecraft/client/KeyMapping key Lcom/mojang/blaze3d/platform/InputConstants$Key;
+
+# to get the raw on screen mouse position
+accessible field net/minecraft/client/MouseHandler xpos D
+accessible field net/minecraft/client/MouseHandler ypos D
 
 # to create custom GL textures
 accessible class com/mojang/renderpearl/backend/opengl/GlDevice
@@ -98,15 +100,11 @@ accessible class net/minecraft/client/renderer/LevelRenderer$FinalizedGizmos
 # for custom rendertypes / to create custom END shader
 accessible method net/minecraft/client/renderer/rendertype/RenderType create (Ljava/lang/String;Lnet/minecraft/client/renderer/rendertype/RenderSetup;)Lnet/minecraft/client/renderer/rendertype/RenderType;
 
-accessible field net/minecraft/client/renderer/RenderPipelines DEBUG_FILLED_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
-accessible field net/minecraft/client/renderer/RenderPipelines OIT_DEBUG_FILLED_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
-accessible field net/minecraft/client/renderer/RenderPipelines END_PORTAL_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
-accessible field net/minecraft/client/renderer/RenderPipelines ENTITY_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
-accessible field net/minecraft/client/renderer/RenderPipelines OIT_ENTITY_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
-accessible field net/minecraft/client/renderer/RenderPipelines GUI_TEXTURED_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
-accessible field net/minecraft/client/renderer/RenderPipelines WORLD_TEXT_SNIPPET Lcom/mojang/renderpearl/api/pipeline/RenderPipeline$Snippet;
+accessible method net/minecraft/client/renderer/pipeline/RenderPipelines finishDynamicPipeline (Lcom/mojang/blaze3d/pipeline/RenderPipeline$Builder;Ljava/lang/String;ZLnet/minecraft/client/renderer/oit/OitStage;Ljava/util/function/Consumer;Ljava/util/function/Consumer;Ljava/util/function/Consumer;Ljava/util/function/Consumer;Ljava/lang/String;)Lcom/mojang/blaze3d/pipeline/RenderPipeline;
 
 # for optifine compatibility
 accessible class com/mojang/renderpearl/backend/opengl/GlRenderPass
 accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass dirtyUniforms Lit/unimi/dsi/fastutil/booleans/BooleanList;
 accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass pipeline Lcom/mojang/renderpearl/backend/opengl/GlRenderPipeline;
+accessible class com/mojang/renderpearl/backend/opengl/GlTexture
+accessible field com/mojang/renderpearl/backend/opengl/GlProgram uniforms Lit/unimi/dsi/fastutil/ints/Int2ReferenceMap;

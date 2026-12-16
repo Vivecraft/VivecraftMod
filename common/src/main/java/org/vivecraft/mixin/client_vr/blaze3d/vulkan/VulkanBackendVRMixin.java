@@ -13,7 +13,7 @@ import java.util.*;
 
 @Mixin(VulkanBackend.class)
 public class VulkanBackendVRMixin {
-    @ModifyArg(method = "createDevice(Lcom/mojang/renderpearl/api/device/GpuDebugOptions;)Lcom/mojang/renderpearl/api/device/GpuDevice;", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/vulkan/init/FeatureSet;<init>(Ljava/lang/String;Ljava/util/Collection;)V"), index = 1)
+    @ModifyArg(method = "createDevice(Ljava/lang/String;ILcom/mojang/renderpearl/api/device/GpuDebugOptions;)Lcom/mojang/renderpearl/api/device/GpuDevice;", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/vulkan/init/FeatureSet;<init>(Ljava/lang/String;Ljava/util/Collection;)V"), index = 1)
     private Collection<FeatureSet> vivecraft$vrDeviceExtensions(
         Collection<FeatureSet> enabledFeatureSets, @Local VulkanPhysicalDevice physicalDevice,
         @Local(ordinal = 0) Set<String> deviceExtensions)

@@ -53,31 +53,31 @@ public class GarbageCollectorScreen extends Screen implements ChangeableParentSc
                 .withClickEvent(new ClickEvent.OpenUrl(ClientUtils.parseUri(GUIDE_URL)))));
         this.addRenderableWidget(new TextScrollWidget(this.width / 2 - 155, 30, 310, this.height - 30 - 60, message));
 
-        this.addRenderableWidget(new Button.Builder(Component.translatable("vivecraft.gui.dontshowagain"), (p) -> {
-            ClientDataHolderVR.getInstance().vrSettings.disableGarbageCollectorMessage = true;
-            ClientDataHolderVR.getInstance().vrSettings.saveOptions();
-            onClose();
-        })
+        this.addRenderableWidget(Button.builder(Component.translatable("vivecraft.gui.dontshowagain"), (p) -> {
+                ClientDataHolderVR.getInstance().vrSettings.disableGarbageCollectorMessage = true;
+                ClientDataHolderVR.getInstance().vrSettings.saveOptions();
+                onClose();
+            })
             .pos(this.width / 2 - 155, this.height - 56)
             .size(150, 20)
             .build());
 
-        this.addRenderableWidget(new Button.Builder(Component.translatable("vivecraft.gui.ok"), (p) ->
-            onClose())
+        this.addRenderableWidget(Button.builder(Component.translatable("vivecraft.gui.ok"), (p) ->
+                onClose())
             .pos(this.width / 2 + 5, this.height - 56)
             .size(150, 20)
             .build());
 
-        this.addRenderableWidget(new Button.Builder(Component.translatable("vivecraft.gui.openguide"),
-            ConfirmLinkScreen.confirmLink(this, URI.create(GUIDE_URL)))
+        this.addRenderableWidget(Button.builder(Component.translatable("vivecraft.gui.openguide"),
+                ConfirmLinkScreen.confirmLink(this, URI.create(GUIDE_URL)))
             .pos(this.width / 2 - 75, this.height - 32)
             .size(150, 20)
             .build());
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(this.font, this.title, this.width / 2, 15, 0xFFFFFFFF);
     }
 

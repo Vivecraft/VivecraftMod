@@ -15,6 +15,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,7 +36,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-public class FakeBlockAccess implements LevelReader, BlockAndTintGetter {
+public class FakeBlockAccess implements LevelReader, BlockAndTintGetter, NoiseBiomeResolver {
     private final int version;
     private final long seed;
     private final DimensionType dimensionType;
@@ -106,7 +107,8 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter {
                         return spatialAttributeInterpolator.applyAttributeLayer(
                             (EnvironmentAttribute) environmentAttribute, object);
                     } else {
-                        Holder<Biome> holder = this.biomeManager.getNoiseBiomeAtPosition(vec3.x, vec3.y, vec3.z);
+                        Holder<Biome> holder = this.biomeManager.getBiome(Mth.floor(vec3.x), Mth.floor(vec3.y),
+                            Mth.floor(vec3.z));
                         return holder.value().getAttributes()
                             .applyModifier((EnvironmentAttribute) environmentAttribute, object);
                     }
@@ -387,9 +389,9 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter {
         int yMoved = y + (int) this.effectiveGround / 4;
         int zMoved = z + this.zSize / 8;
         if (!checkCoords(x * 4, y * 4, z * 4)) {
-            xMoved = Mth.clamp(xMoved, 0, this.xSize / 4 - 1);
-            yMoved = Mth.clamp(yMoved, 0, (this.ySize - (int) this.effectiveGround) / 4 - 1);
-            zMoved = Mth.clamp(zMoved, 0, this.zSize / 4 - 1);
+            xMoved = Math.clamp(xMoved, 0, this.xSize / 4 - 1);
+            yMoved = Math.clamp(yMoved, 0, (this.ySize - (int) this.effectiveGround) / 4 - 1);
+            zMoved = Math.clamp(zMoved, 0, this.zSize / 4 - 1);
         }
         return Holder.direct(this.biomemap[(yMoved * (this.zSize / 4) + zMoved) * (this.xSize / 4) + xMoved]);
     }
@@ -414,14 +416,13 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter {
         return null; // uh?
     }
 
-    @Override
     public BiomeManager getBiomeManager() {
         return this.biomeManager;
     }
 
     @Override
-    public Holder<Biome> getUncachedNoiseBiome(int x, int y, int z) {
-        return null; // don't need this
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
+        return null;
     }
 
     @Override

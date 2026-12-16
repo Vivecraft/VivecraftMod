@@ -1,7 +1,10 @@
 package org.vivecraft.mod_compat_vr.shaders;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.TextRenderPipelineVariant;
 import net.minecraft.world.phys.Vec3;
 import org.apache.commons.lang3.tuple.Triple;
 import org.joml.Vector3f;
@@ -222,24 +225,53 @@ public class ShadersHelper {
         }
         // optifine does this still automatically, based on the shader name of the pipeline
         if (consumer != null) {
-            consumer.accept(VRShaders.CROSSHAIR_WORLD, ShaderType.ENTITIES_CUTOUT);
-            consumer.accept(VRShaders.CROSSHAIR_WORLD_ALWAYS, ShaderType.ENTITIES_CUTOUT);
+            consumer.accept(RenderPipelines.entity(
+                new RenderPipelines.EntityParameters(VRShaders.CROSSHAIR_WORLD_PARAMETERS,
+                    null)), ShaderType.ENTITIES_CUTOUT);
+            consumer.accept(RenderPipelines.entity(
+                new RenderPipelines.EntityParameters(VRShaders.CROSSHAIR_WORLD_ALWAYS_PARAMETERS,
+                    null)), ShaderType.ENTITIES_CUTOUT);
 
-            consumer.accept(VRShaders.ENTITY_TRANSLUCENT_ALWAYS_NO_CARDINAL_LIGHT, ShaderType.ENTITIES_TRANSLUCENT);
-            consumer.accept(VRShaders.ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT, ShaderType.ENTITIES_TRANSLUCENT);
-            consumer.accept(VRShaders.ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT, ShaderType.ENTITIES_CUTOUT);
-            consumer.accept(VRShaders.ENTITY_CUTOUT_NO_CULL_ALWAYS_NO_CARDINAL_LIGHT, ShaderType.ENTITIES_CUTOUT);
-            consumer.accept(VRShaders.ENTITY_SOLID_NO_CARDINAL_LIGHT, ShaderType.ENTITIES_SOLID);
+            consumer.accept(RenderPipelines.entity(
+                new RenderPipelines.EntityParameters(VRShaders.ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT_PARAMETERS,
+                    null)), ShaderType.ENTITIES_TRANSLUCENT);
+            consumer.accept(RenderPipelines.entity(
+                new RenderPipelines.EntityParameters(VRShaders.ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT_ALWAYS_PARAMETERS,
+                    null)), ShaderType.ENTITIES_TRANSLUCENT);
+            consumer.accept(RenderPipelines.entity(
+                new RenderPipelines.EntityParameters(VRShaders.ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT_PARAMETERS,
+                    null)), ShaderType.ENTITIES_CUTOUT);
+            consumer.accept(RenderPipelines.entity(
+                new RenderPipelines.EntityParameters(
+                    VRShaders.ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT_ALWAYS_PARAMETERS,
+                    null)), ShaderType.ENTITIES_CUTOUT);
+            consumer.accept(RenderPipelines.entity(
+                new RenderPipelines.EntityParameters(VRShaders.ENTITY_SOLID_NO_CARDINAL_LIGHT_PARAMETERS,
+                    null)), ShaderType.ENTITIES_SOLID);
 
-            consumer.accept(VRShaders.GUI_TEXTURED, ShaderType.TEXTURED_COLOR);
-            consumer.accept(VRShaders.GUI_TEXTURED_ALWAYS, ShaderType.TEXTURED_COLOR);
+            consumer.accept(VRShaders.guiTextured(new VRShaders.GuiTexturedVRParameters(false, null)),
+                ShaderType.TEXTURED_COLOR);
+            consumer.accept(VRShaders.guiTextured(new VRShaders.GuiTexturedVRParameters(true, null)),
+                ShaderType.TEXTURED_COLOR);
 
-            consumer.accept(VRShaders.LINE_STRIP, ShaderType.BASIC_COLOR);
-            consumer.accept(VRShaders.QUADS, ShaderType.BASIC_COLOR);
-            consumer.accept(VRShaders.QUADS_ALWAYS, ShaderType.BASIC_COLOR);
-            consumer.accept(VRShaders.TRIANGLES_ALWAYS, ShaderType.BASIC_COLOR);
-            consumer.accept(VRShaders.TRIANGLE_FAN_ALWAYS, ShaderType.BASIC_COLOR);
-            consumer.accept(VRShaders.TEXT_NO_CULL, ShaderType.ENTITIES_TRANSLUCENT);
+            consumer.accept(VRShaders.debugPrimitive(
+                new VRShaders.DebugPrimitiveVRParameters(PrimitiveTopology.DEBUG_LINE_STRIP, false,
+                    null)), ShaderType.BASIC_COLOR);
+            consumer.accept(VRShaders.debugPrimitive(
+                new VRShaders.DebugPrimitiveVRParameters(PrimitiveTopology.QUADS, false,
+                    null)), ShaderType.BASIC_COLOR);
+            consumer.accept(VRShaders.debugPrimitive(
+                new VRShaders.DebugPrimitiveVRParameters(PrimitiveTopology.QUADS, true,
+                    null)), ShaderType.BASIC_COLOR);
+            consumer.accept(VRShaders.debugPrimitive(
+                new VRShaders.DebugPrimitiveVRParameters(PrimitiveTopology.TRIANGLES, false,
+                    null)), ShaderType.BASIC_COLOR);
+            consumer.accept(VRShaders.debugPrimitive(
+                new VRShaders.DebugPrimitiveVRParameters(PrimitiveTopology.TRIANGLES, true,
+                    null)), ShaderType.BASIC_COLOR);
+            consumer.accept(VRShaders.textNoCull(
+                new RenderPipelines.TextParameters(TextRenderPipelineVariant.WORLD,
+                    null)), ShaderType.ENTITIES_TRANSLUCENT);
         }
     }
 }

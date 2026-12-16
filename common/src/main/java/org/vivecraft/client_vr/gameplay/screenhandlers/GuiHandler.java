@@ -190,8 +190,8 @@ public class GuiHandler {
             // move cursor to right position
             Vector2ic windowSize = ((WindowExtension) (Object) MC.getWindow()).vivecraft$getActualWindowSize();
             InputSimulator.setMousePos(
-                MC.mouseHandler.xpos() * windowSize.x() / oldWidth,
-                MC.mouseHandler.ypos() * windowSize.y() / oldHeight);
+                MC.mouseHandler.xpos * windowSize.x() / oldWidth,
+                MC.mouseHandler.ypos * windowSize.y() / oldHeight);
             CONTROLLER_MOUSE_X *= (double) GUI_WIDTH / oldWidth;
             CONTROLLER_MOUSE_Y *= (double) GUI_HEIGHT / oldHeight;
             return true;

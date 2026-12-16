@@ -4,11 +4,10 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffect;
@@ -26,14 +25,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.VRState;
-import org.vivecraft.client_vr.extensions.HudExtension;
 import org.vivecraft.client_xr.render_pass.RenderPassType;
 
 @Mixin(Hud.class)
-public abstract class HudVRMixin implements HudExtension {
-
-    @Unique
-    public boolean vivecraft$showPlayerList;
+public abstract class HudVRMixin {
 
     @Final
     @Shadow
@@ -95,11 +90,6 @@ public abstract class HudVRMixin implements HudExtension {
         }
     }
 
-    @ModifyExpressionValue(method = "extractTabList", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z"))
-    private boolean vivecraft$toggleableTabList(boolean keyDown) {
-        return keyDown || this.vivecraft$showPlayerList;
-    }
-
     @Inject(method = "extractItemHotbar", at = @At("HEAD"), cancellable = true)
     private void vivecraft$noHotbarOnScreens(CallbackInfo ci) {
         if (VRState.VR_RUNNING && this.minecraft.gui.screen() != null) {
@@ -117,7 +107,7 @@ public abstract class HudVRMixin implements HudExtension {
         }
     }
 
-    @Inject(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 1, shift = At.Shift.AFTER))
+    @Inject(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 1, shift = At.Shift.AFTER))
     private void vivecraft$hotbarContextIndicator(
         CallbackInfo ci, @Local(argsOnly = true) GuiGraphicsExtractor graphics)
     {
@@ -128,7 +118,7 @@ public abstract class HudVRMixin implements HudExtension {
             ClientDataHolderVR.getInstance().interactTracker.isActive(this.minecraft.player))
         {
             int middle = graphics.guiWidth() / 2;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_SELECTION_SPRITE,
+            graphics.blitSprite(GuiPipeline.TEXTURED, HOTBAR_SELECTION_SPRITE,
                 middle - 91 - 1 + ClientDataHolderVR.getInstance().hotbarModule.hotbar * 20,
                 graphics.guiHeight() - 22 - 1, 24, 23, 0xFF00FF00);
         }
@@ -143,17 +133,17 @@ public abstract class HudVRMixin implements HudExtension {
         );
     }
 
-    @WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 2))
+    @WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 2))
     private void vivecraft$renderVRHotbarLeftIndicator(
-        GuiGraphicsExtractor instance, RenderPipeline renderPipeline, Identifier sprite, int x,
+        GuiGraphicsExtractor instance, GuiPipeline renderPipeline, Identifier sprite, int x,
         int y, int width, int height, Operation<Void> original)
     {
         vivecraft$renderColoredIcon(instance, renderPipeline, sprite, x, y, width, height, original);
     }
 
-    @WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 3))
+    @WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 3))
     private void vivecraft$renderVRHotbarRightIndicator(
-        GuiGraphicsExtractor instance, RenderPipeline renderPipeline, Identifier sprite, int x,
+        GuiGraphicsExtractor instance, GuiPipeline renderPipeline, Identifier sprite, int x,
         int y, int width, int height, Operation<Void> original)
     {
         vivecraft$renderColoredIcon(instance, renderPipeline, sprite, x, y, width, height, original);
@@ -161,7 +151,7 @@ public abstract class HudVRMixin implements HudExtension {
 
     @Unique
     private void vivecraft$renderColoredIcon(
-        GuiGraphicsExtractor instance, RenderPipeline renderPipeline, Identifier sprite, int x,
+        GuiGraphicsExtractor instance, GuiPipeline renderPipeline, Identifier sprite, int x,
         int y, int width, int height, Operation<Void> original)
     {
         boolean changeColor =
@@ -228,20 +218,8 @@ public abstract class HudVRMixin implements HudExtension {
                 graphics.fakeItem(new ItemStack(Items.RABBIT_FOOT), x2, y);
             }
             if (mobeffect != null) {
-                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, Hud.getMobEffectSprite(mobeffect), x, y, 18, 18);
+                graphics.blitSprite(GuiPipeline.TEXTURED, Hud.getMobEffectSprite(mobeffect), x, y, 18, 18);
             }
         }
-    }
-
-    @Override
-    @Unique
-    public boolean vivecraft$getShowPlayerList() {
-        return this.vivecraft$showPlayerList;
-    }
-
-    @Override
-    @Unique
-    public void vivecraft$setShowPlayerList(boolean showPlayerList) {
-        this.vivecraft$showPlayerList = showPlayerList;
     }
 }

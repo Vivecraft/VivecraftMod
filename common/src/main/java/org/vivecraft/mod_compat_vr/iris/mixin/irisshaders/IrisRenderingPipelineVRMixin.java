@@ -5,10 +5,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.buffer.ShaderStorageBufferHolder;
-import net.irisshaders.iris.gl.image.GlImage;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.shaderpack.programs.ProgramSet;
 import net.irisshaders.iris.shadows.ShadowRenderTargets;
+import net.irisshaders.iris.targets.CustomImage;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
@@ -36,7 +36,7 @@ public class IrisRenderingPipelineVRMixin {
 
     @Final
     @Shadow
-    private Set<GlImage> customImages;
+    private Set<CustomImage> customImages;
 
     @Shadow
     private ShaderStorageBufferHolder shaderStorageBufferHolder;

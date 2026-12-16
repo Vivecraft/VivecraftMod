@@ -804,9 +804,9 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
                     this.level == null)
                 {
                     InputConstants.releaseMouse(this.window,
-                        this.mouseHandler.xpos(), this.mouseHandler.ypos());
-                    this.mouseHandler.onMove(this.window.handle(), this.mouseHandler.xpos(),
-                        this.mouseHandler.ypos(), 0, 0);
+                        this.mouseHandler.xpos, this.mouseHandler.ypos);
+                    this.mouseHandler.onMove(this.window.handle(), this.mouseHandler.xpos,
+                        this.mouseHandler.ypos, 0, 0);
                 }
                 if (ClientDataHolderVR.getInstance().vrSettings.displayMirrorMode == VRSettings.MirrorMode.OFF) {
                     // make sure this is shown at lest once when the text is disabled
@@ -836,9 +836,9 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
                 }
 
                 // scale vr mouse position to the window position
-                double mouseX = this.mouseHandler.xpos() / (double) GuiHandler.GUI_WIDTH * this.window.getScreenWidth();
+                double mouseX = this.mouseHandler.xpos / (double) GuiHandler.GUI_WIDTH * this.window.getScreenWidth();
                 double mouseY =
-                    this.mouseHandler.ypos() / (double) GuiHandler.GUI_HEIGHT * this.window.getScreenHeight();
+                    this.mouseHandler.ypos / (double) GuiHandler.GUI_HEIGHT * this.window.getScreenHeight();
 
                 if (this.gui.screen() != null || this.level == null) {
                     // release mouse

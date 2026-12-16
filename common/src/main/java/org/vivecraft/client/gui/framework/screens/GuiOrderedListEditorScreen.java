@@ -59,10 +59,8 @@ public abstract class GuiOrderedListEditorScreen<T> extends GuiListEditorScreen<
         }
 
         @Override
-        public void extractContent(
-            GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick)
-        {
-            super.extractContent(graphics, mouseX, mouseY, hovering, partialTick);
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
+            super.extractContent(graphics, hovering);
 
             int textY = this.getY() + this.getHeight() / 2 - Minecraft.getInstance().font.lineHeight / 2 + 2;
             graphics.text(Minecraft.getInstance().font, this.getMessage(), this.getContentX(), textY,
@@ -78,7 +76,7 @@ public abstract class GuiOrderedListEditorScreen<T> extends GuiListEditorScreen<
                 Button b = (Button) child;
                 b.setX(this.getContentRight() - (2 - i) * 22 - 20);
                 b.setY(this.getContentY());
-                b.extractRenderState(graphics, mouseX, mouseY, partialTick);
+                b.extractRenderState(graphics);
                 i++;
             }
         }

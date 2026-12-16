@@ -481,6 +481,11 @@ public class DebugRenderHelper {
             // return a dummy properties
             return new GizmoProperties() {
                 @Override
+                public GizmoProperties withEntityHitboxes() {
+                    return this;
+                }
+
+                @Override
                 public GizmoProperties setAlwaysOnTop() {
                     return this;
                 }

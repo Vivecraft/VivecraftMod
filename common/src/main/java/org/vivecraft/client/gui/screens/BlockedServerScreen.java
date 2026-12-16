@@ -24,13 +24,13 @@ public class BlockedServerScreen extends Screen {
 
     protected void init() {
 
-        this.addRenderableWidget(new Button.Builder(Component.translatable("gui.back"), (p) ->
-            Minecraft.getInstance().gui.setScreen(this.lastScreen))
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), (p) ->
+                Minecraft.getInstance().gui.setScreen(this.lastScreen))
             .pos(this.width / 2 + 5, this.height - 32)
             .size(150, 20)
             .build());
         this.addRenderableWidget(
-            new Button.Builder(Component.translatable("vivecraft.gui.continueWithout"), p -> this.onContinue.run())
+            Button.builder(Component.translatable("vivecraft.gui.continueWithout"), p -> this.onContinue.run())
                 .pos(this.width / 2 - 155, this.height - 32)
                 .size(150, 20)
                 .build());
@@ -39,8 +39,8 @@ public class BlockedServerScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
 
         graphics.centeredText(this.font, this.title, this.width / 2, 15, 0xFFFFFFFF);
         this.message.visitLines(TextAlignment.CENTER, this.width / 2, 120,

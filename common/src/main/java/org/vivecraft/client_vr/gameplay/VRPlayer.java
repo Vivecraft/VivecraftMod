@@ -179,15 +179,15 @@ public class VRPlayer {
                     // clamp wonder foods to server set worldscale limit to not cheat
                     if (this.wfMode > 0.0D) {
                         if (this.rawWorldScale >
-                            Mth.clamp(20.0F, worldScaleOverride.getValueMin(), worldScaleOverride.getValueMax()))
+                            Math.clamp(20.0F, worldScaleOverride.getValueMin(), worldScaleOverride.getValueMax()))
                         {
-                            this.rawWorldScale = Mth.clamp(20.0F, worldScaleOverride.getValueMin(),
+                            this.rawWorldScale = Math.clamp(20.0F, worldScaleOverride.getValueMin(),
                                 worldScaleOverride.getValueMax());
                         }
                     } else if (this.wfMode < 0.0D && this.rawWorldScale <
-                        Mth.clamp(0.1F, worldScaleOverride.getValueMin(), worldScaleOverride.getValueMax()))
+                        Math.clamp(0.1F, worldScaleOverride.getValueMin(), worldScaleOverride.getValueMax()))
                     {
-                        this.rawWorldScale = Mth.clamp(0.1F, worldScaleOverride.getValueMin(),
+                        this.rawWorldScale = Math.clamp(0.1F, worldScaleOverride.getValueMin(),
                             worldScaleOverride.getValueMax());
                     }
                 }
@@ -203,7 +203,7 @@ public class VRPlayer {
             this.worldScale *= ScaleHelper.getEntityEyeHeightScale(this.mc.player, ClientUtils.getCurrentPartialTick());
             // limit scale
             // min is minClip + player position indicator offset
-            this.worldScale = Mth.clamp(this.worldScale, 0.025F, 100F);
+            this.worldScale = Math.clamp(this.worldScale, 0.025F, 100F);
 
             // check that nobody tries to bypass the server set worldscale limit it with a runtime worldscale
             if (this.mc.level != null && this.mc.isLocalServer() &&

@@ -32,7 +32,7 @@ public class InputSimulator {
 
     private static void handleKeyAction(int key, int modifiers, int action) {
         Minecraft.getInstance().keyboardHandler.keyPress(Minecraft.getInstance().getWindow().handle(), action,
-            new KeyEvent(key, SDLKeyboard.SDL_GetKeyFromScancode(key, (short) modifiers, true), modifiers));
+            new KeyEvent(key, SDLKeyboard.SDL_GetKeyFromScancode(key, (short) modifiers, true), modifiers, false));
     }
 
     public static void pressKey(int key, int modifiers) {

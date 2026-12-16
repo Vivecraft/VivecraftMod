@@ -2,7 +2,6 @@ package org.vivecraft.mod_compat_vr.optifine;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -19,6 +18,7 @@ import org.joml.Vector3fc;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.system.MemoryUtil;
 import org.vivecraft.client_vr.render.helpers.graphics.GraphicsHelper;
+import org.vivecraft.client_vr.render.helpers.graphics.OpenGLHelper;
 import org.vivecraft.client_vr.settings.VRSettings;
 import org.vivecraft.mod_compat_vr.shaders.ShadersHelper;
 
@@ -199,15 +199,15 @@ public class OptifineHelper {
             }
 
             // TODO 26.2 optifine
-            GlStateManager._activeTexture(GL30C.GL_TEXTURE0);
-            GlStateManager._bindTexture(glTexture.glId());
+            OpenGLHelper.getGlStateManager()._activeTexture(GL30C.GL_TEXTURE0);
+            OpenGLHelper.getGlStateManager()._bindTexture(glTexture.glId());
 
             GraphicsHelper.INSTANCE.checkError("pre copy depth");
             GL30C.glCopyTexSubImage2D(GL30C.GL_TEXTURE_2D, 0, 0, 0, 0, 0, renderTarget.width, renderTarget.height);
             GraphicsHelper.INSTANCE.checkError("post copy depth");
 
             unbindShaderFramebuffer();
-            GlStateManager._bindTexture(0);
+            OpenGLHelper.getGlStateManager()._bindTexture(0);
         } else {
             throw new IllegalStateException("Vivecraft: only opengl textures are supported");
         }

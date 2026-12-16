@@ -1,18 +1,21 @@
 package org.vivecraft.client_vr.render;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.renderpearl.api.textures.AddressMode;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.oit.OitPipelineSet;
+import net.minecraft.client.renderer.oit.OitStage;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
+import net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.vivecraft.client_vr.ClientDataHolderVR;
@@ -21,6 +24,7 @@ import org.vivecraft.client_vr.render.ubos.LanczosUBO;
 import org.vivecraft.client_vr.render.ubos.MixedRealityUBO;
 import org.vivecraft.client_vr.render.ubos.PostProcessUBO;
 
+import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalDouble;
 
@@ -108,7 +112,7 @@ public class VRShaders {
         .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
         .withPrimitiveTopology(PrimitiveTopology.QUADS)
         .withColorTargetState(
-            new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR))
+            new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_COLOR))
         .build();
 
     public static final RenderPipeline BLIT_VR_BLEND_PIPELINE = RenderPipeline.builder()
@@ -128,235 +132,265 @@ public class VRShaders {
         .withVertexBinding(0, DefaultVertexFormat.POSITION)
         .withPrimitiveTopology(PrimitiveTopology.QUADS)
         .withColorTargetState(
-            new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALPHA))
+            new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALPHA))
         .build();
+
+    public static final GuiPipeline CROSSHAIR_MENU = GuiPipeline.of(
+        new GuiRenderPipelineVariant("vivecraft_crosshair_menu_vr", true,
+            new ColorTargetState(new BlendFunction(BlendFactor.ONE_MINUS_DST_COLOR, BlendFactor.ZERO,
+                BlendFactor.ONE, BlendFactor.ONE))));
+
+    public static final EntityRenderPipelineVariant CROSSHAIR_WORLD_PARAMETERS = new EntityRenderPipelineVariant(
+        "crosshair_world_vr",
+        new ColorTargetState(new BlendFunction(BlendFactor.ONE_MINUS_DST_COLOR, BlendFactor.ZERO,
+            BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA)),
+        DepthStencilState.DEFAULT,
+        EntityRenderPipelineVariant.Lighting.NONE,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+    );
+
+    public static final EntityRenderPipelineVariant CROSSHAIR_WORLD_ALWAYS_PARAMETERS = new EntityRenderPipelineVariant(
+        "crosshair_world_always_vr",
+        new ColorTargetState(new BlendFunction(BlendFactor.ONE_MINUS_DST_COLOR, BlendFactor.ZERO,
+            BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA)),
+        new DepthStencilState(CompareOp.ALWAYS_PASS, true),
+        EntityRenderPipelineVariant.Lighting.NONE,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+    );
+
+    public static final EntityRenderPipelineVariant ENTITY_SOLID_NO_CARDINAL_LIGHT_PARAMETERS = new EntityRenderPipelineVariant(
+        "entity_solid_no_cardinal_light_vr",
+        ColorTargetState.DEFAULT,
+        DepthStencilState.DEFAULT,
+        EntityRenderPipelineVariant.Lighting.NONE,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+    );
+
+    public static final EntityRenderPipelineVariant ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT_PARAMETERS = new EntityRenderPipelineVariant(
+        "entity_translucent_no_cardinal_light_vr",
+        new ColorTargetState(BlendFunction.TRANSLUCENT),
+        DepthStencilState.DEFAULT,
+        EntityRenderPipelineVariant.Lighting.NONE,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+    );
+
+    public static final EntityRenderPipelineVariant ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT_ALWAYS_PARAMETERS = new EntityRenderPipelineVariant(
+        "entity_translucent_no_cardinal_light_always_vr",
+        new ColorTargetState(BlendFunction.TRANSLUCENT),
+        new DepthStencilState(CompareOp.ALWAYS_PASS, true),
+        EntityRenderPipelineVariant.Lighting.NONE,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+    );
+
+    public static final EntityRenderPipelineVariant ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT_PARAMETERS = new EntityRenderPipelineVariant(
+        "entity_cutout_no_cull_no_cardinal_light_vr",
+        ColorTargetState.DEFAULT,
+        DepthStencilState.DEFAULT,
+        EntityRenderPipelineVariant.Lighting.NONE,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+    );
+
+    public static final EntityRenderPipelineVariant ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT_ALWAYS_PARAMETERS = new EntityRenderPipelineVariant(
+        "entity_cutout_no_cull_no_cardinal_light_always_vr",
+        ColorTargetState.DEFAULT,
+        new DepthStencilState(CompareOp.ALWAYS_PASS, true),
+        EntityRenderPipelineVariant.Lighting.NONE,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+    );
 
     // end portal shaders
-    private static final RenderPipeline.Snippet END_PORTAL_SNIPPET = RenderPipeline.builder(
-            RenderPipelines.END_PORTAL_SNIPPET)
-        .withVertexShader(Identifier.fromNamespaceAndPath("vivecraft", "core/rendertype_end_portal_vr"))
-        .withFragmentShader(Identifier.fromNamespaceAndPath("vivecraft", "core/rendertype_end_portal_vr"))
-        .buildSnippet();
+    // need to make our own, because we override the shaders
+    public static RenderPipeline endPortalVR(final RenderPipelines.EndPortalParameters params) {
+        return RenderPipelines.dynamicPipeline(
+            params,
+            "end_portal_vr",
+            parameters -> {
+                RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                    .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                    .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                    .withBindGroupLayout(BindGroupLayouts.FOG)
+                    .withVertexShader(Identifier.fromNamespaceAndPath("vivecraft", "core/rendertype_end_portal_vr"))
+                    .withFragmentShader(Identifier.fromNamespaceAndPath("vivecraft", "core/rendertype_end_portal_vr"))
+                    .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1)
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION)
+                    .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                    .withColorTargetState(ColorTargetState.DEFAULT)
+                    .withShaderDefine("PORTAL_LAYERS", parameters.isGateway() ? 16 : 15)
+                    .withLocation("pipeline/end_" + (parameters.isGateway() ? "gateway" : "portal") +
+                        "_vr" + (parameters.isInGui() ? "_gui" : ""));
+                if (!parameters.isInGui()) {
+                    builder.withDepthStencilState(DepthStencilState.DEFAULT);
+                }
+                return builder.build();
+            }
+        );
+    }
 
-    public static final RenderPipeline END_PORTAL_VR_PIPELINE = RenderPipeline.builder(END_PORTAL_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/end_portal_vr"))
-        .withShaderDefine("PORTAL_LAYERS", 15).build();
-    public static final RenderPipeline END_GATEWAY_VR_PIPELINE = RenderPipeline.builder(END_PORTAL_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/end_gateway_vr"))
-        .withShaderDefine("PORTAL_LAYERS", 16).build();
+    public record GuiTexturedVRParameters(boolean depthAlways, OitStage oitStage) {}
 
-    public static final RenderPipeline GUI_TEXTURED = RenderPipeline.builder(
-            RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/gui_textured_vr"))
-        .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true)).build();
+    public static RenderPipeline guiTextured(final GuiTexturedVRParameters params) {
+        return RenderPipelines.dynamicPipeline(
+            params,
+            "gui",
+            parameters -> {
+                RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                    .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                    .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                    .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                    .withVertexShader("core/position_tex_color")
+                    .withFragmentShader("core/position_tex_color")
+                    .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR);
 
-    public static final RenderPipeline GUI_TEXTURED_ALWAYS = RenderPipeline.builder(
-            RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/gui_textured_always_vr"))
-        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true)).build();
+                return RenderPipelines.finishDynamicPipeline(builder,
+                    "gui_textured" + (parameters.depthAlways ? "_always" : "") + "_vr",
+                    true,
+                    parameters.oitStage,
+                    nonOitBuilder -> nonOitBuilder
+                        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                        .withDepthStencilState(parameters.depthAlways ?
+                            new DepthStencilState(CompareOp.ALWAYS_PASS, true) :
+                            DepthStencilState.DEFAULT),
+                    null, null, null, null);
+            }
+        );
+    }
 
-    private static final RenderPipeline.Snippet OIT_GUI_TEXTURED_SNIPPED = RenderPipeline.builder()
-        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
-        .withVertexShader("core/position_tex_color")
-        .withFragmentShader("core/position_tex_color")
-        .withBindGroupLayout(CORE_TEXTURE_LAYOUT)
-        .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
-        .withPrimitiveTopology(PrimitiveTopology.QUADS)
-        .buildSnippet();
+    public record DebugPrimitiveVRParameters(PrimitiveTopology topology, boolean depthAlways, OitStage oitStage) {}
 
-    public static final OitPipelineSet OIT_GUI_TEXTURED = OitPipelineSet.builder("gui_textured_vr",
-            RenderPipeline.builder(OIT_GUI_TEXTURED_SNIPPED)
-                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true)))
-        .build();
+    public static RenderPipeline debugPrimitive(DebugPrimitiveVRParameters params) {
+        return RenderPipelines.dynamicPipeline(
+            params,
+            "debug_primitive",
+            parameters -> {
+                RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                    .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                    .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                    .withFragmentShader("core/position_color")
+                    .withVertexShader("core/position_color")
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+                    .withCull(false);
 
-    public static final OitPipelineSet OIT_GUI_TEXTURED_ALWAYS = OitPipelineSet.builder("gui_textured_always_vr",
-            RenderPipeline.builder(OIT_GUI_TEXTURED_SNIPPED))
-        .withAccumulateModifier(accumulate -> accumulate
-            .withBindGroupLayout(CORE_OVERLAY_LAYOUT)
-            .withBindGroupLayout(CORE_LIGHTMAP_LAYOUT)
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .withDepthBoundsModifier(bounds -> bounds
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .withTransmittanceModifier(trans -> trans
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .build();
+                builder.withPrimitiveTopology(parameters.topology);
+                return RenderPipelines.finishDynamicPipeline(
+                    builder,
+                    "debug_primitive_" + parameters.topology.name().toLowerCase(Locale.ROOT) +
+                        (parameters.depthAlways ? "_always" : "") + "_vr",
+                    true,
+                    parameters.oitStage,
+                    nonOitBuilder -> nonOitBuilder
+                        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                        .withDepthStencilState(parameters.depthAlways ?
+                            new DepthStencilState(CompareOp.ALWAYS_PASS, false) :
+                            DepthStencilState.DEFAULT),
+                    null, null, null, null);
+            }
+        );
+    }
 
-    public static final RenderPipeline CROSSHAIR_MENU = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/crosshair_menu_vr"))
-        .withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.ONE_MINUS_DST_COLOR, BlendFactor.ZERO,
-            BlendFactor.ONE, BlendFactor.ONE)))
-        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true)).build();
+    public static RenderPipeline textNoCull(final RenderPipelines.TextParameters params) {
+        return RenderPipelines.dynamicPipeline(
+            params,
+            "text_no_cull",
+            parameters -> {
+                RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
+                    .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+                    .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+                    .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
+                    .withCull(false)
+                    .withVertexShader("core/text")
+                    .withFragmentShader("core/text")
+                    .withPrimitiveTopology(PrimitiveTopology.QUADS);
+                if (parameters.variant().affectedByFogAndLight()) {
+                    builder.withBindGroupLayout(BindGroupLayouts.FOG)
+                        .withBindGroupLayout(BindGroupLayouts.SAMPLER2)
+                        .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)
+                        .withShaderDefine("AFFECTED_BY_FOG_AND_LIGHT");
+                } else {
+                    builder.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR);
+                }
 
-    private static final RenderPipeline.Snippet ENTITY_SNIPPET = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
-        .withBindGroupLayout(CORE_OVERLAY_LAYOUT)
-        .withCull(false).buildSnippet();
+                if (parameters.variant().isGrayscale()) {
+                    builder.withShaderDefine("IS_GRAYSCALE");
+                }
 
-    private static final RenderPipeline.Snippet OIT_ENTITY_SNIPPET = RenderPipeline.builder(
-            RenderPipelines.OIT_ENTITY_SNIPPET)
-        .withCull(false).buildSnippet();
-
-    public static final RenderPipeline CROSSHAIR_WORLD = RenderPipeline.builder(ENTITY_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/crosshair_world_vr"))
-        .withShaderDefine("NO_CARDINAL_LIGHTING")
-        .withShaderDefine("ALPHA_CUTOUT", 0.1F)
-        .withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.ONE_MINUS_DST_COLOR, BlendFactor.ZERO,
-            BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA))).build();
-
-    public static final RenderPipeline CROSSHAIR_WORLD_ALWAYS = RenderPipeline.builder(ENTITY_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/crosshair_world_always_vr"))
-        .withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.ONE_MINUS_DST_COLOR, BlendFactor.ZERO,
-            BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA)))
-        .withShaderDefine("NO_CARDINAL_LIGHTING")
-        .withShaderDefine("ALPHA_CUTOUT", 0.1F)
-        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true)).build();
-
-    public static final OitPipelineSet OIT_CROSSHAIR_WORLD = OitPipelineSet.builder("crosshair_world_vr",
-            RenderPipeline.builder(OIT_ENTITY_SNIPPET)
-                .withShaderDefine("NO_CARDINAL_LIGHTING"))
-        .withAccumulateModifier(accumulate -> accumulate
-            .withBindGroupLayout(CORE_OVERLAY_LAYOUT)
-            .withBindGroupLayout(CORE_LIGHTMAP_LAYOUT)
-        )
-        .build();
-
-    public static final OitPipelineSet OIT_CROSSHAIR_WORLD_ALWAYS = OitPipelineSet.builder("crosshair_world_always_vr",
-            RenderPipeline.builder(OIT_ENTITY_SNIPPET)
-                .withShaderDefine("NO_CARDINAL_LIGHTING"))
-        .withAccumulateModifier(accumulate -> accumulate
-            .withBindGroupLayout(CORE_OVERLAY_LAYOUT)
-            .withBindGroupLayout(CORE_LIGHTMAP_LAYOUT)
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .withDepthBoundsModifier(bounds -> bounds
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .withTransmittanceModifier(trans -> trans
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .build();
-
-    public static final RenderPipeline ENTITY_SOLID_NO_CARDINAL_LIGHT = RenderPipeline.builder(ENTITY_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/entity_solid_no_cardinal_light_vr"))
-        .withShaderDefine("NO_CARDINAL_LIGHTING")
-        .withColorTargetState(ColorTargetState.DEFAULT).build();
-
-    public static final RenderPipeline ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT = RenderPipeline.builder(ENTITY_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/entity_translucent_no_cardinal_light_vr"))
-        .withShaderDefine("NO_CARDINAL_LIGHTING")
-        .withShaderDefine("ALPHA_CUTOUT", 0.1F)
-        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).build();
-
-    public static final RenderPipeline ENTITY_TRANSLUCENT_ALWAYS_NO_CARDINAL_LIGHT = RenderPipeline.builder(
-            ENTITY_SNIPPET)
-        .withLocation(
-            Identifier.fromNamespaceAndPath("vivecraft", "pipeline/entity_translucent_always_no_cardinal_light_vr"))
-        .withShaderDefine("NO_CARDINAL_LIGHTING")
-        .withShaderDefine("ALPHA_CUTOUT", 0.1F)
-        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true)).build();
-
-    public static final OitPipelineSet OIT_ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT = OitPipelineSet.builder(
-            "entity_translucent_no_cardinal_light_vr", RenderPipeline.builder(OIT_ENTITY_SNIPPET)
-                .withShaderDefine("NO_CARDINAL_LIGHTING"))
-        .withAccumulateModifier(accumulate -> accumulate
-            .withBindGroupLayout(CORE_OVERLAY_LAYOUT)
-            .withBindGroupLayout(CORE_LIGHTMAP_LAYOUT))
-        .build();
-
-    public static final OitPipelineSet OIT_ENTITY_TRANSLUCENT_ALWAYS_NO_CARDINAL_LIGHT = OitPipelineSet.builder(
-            "entity_translucent_always_no_cardinal_light_vr", RenderPipeline.builder(OIT_ENTITY_SNIPPET)
-                .withShaderDefine("NO_CARDINAL_LIGHTING"))
-        .withAccumulateModifier(accumulate -> accumulate
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
-            .withBindGroupLayout(CORE_OVERLAY_LAYOUT)
-            .withBindGroupLayout(CORE_LIGHTMAP_LAYOUT))
-        .withDepthBoundsModifier(bounds -> bounds
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .withTransmittanceModifier(trans -> trans
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .build();
-
-    public static final RenderPipeline ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT = RenderPipeline.builder(ENTITY_SNIPPET)
-        .withLocation(
-            Identifier.fromNamespaceAndPath("vivecraft", "pipeline/entity_cutout_no_cull_no_cardinal_light_vr"))
-        .withShaderDefine("NO_CARDINAL_LIGHTING")
-        .withShaderDefine("ALPHA_CUTOUT", 0.1F)
-        .withColorTargetState(ColorTargetState.DEFAULT).build();
-
-    public static final RenderPipeline ENTITY_CUTOUT_NO_CULL_ALWAYS_NO_CARDINAL_LIGHT = RenderPipeline.builder(
-            ENTITY_SNIPPET)
-        .withLocation(
-            Identifier.fromNamespaceAndPath("vivecraft", "pipeline/entity_cutout_no_cull_always_no_cardinal_light_vr"))
-        .withShaderDefine("NO_CARDINAL_LIGHTING")
-        .withShaderDefine("ALPHA_CUTOUT", 0.1F)
-        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true))
-        .withColorTargetState(ColorTargetState.DEFAULT).build();
-
-    public static final RenderPipeline LINE_STRIP = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/debug_line_strip_vr"))
-        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-        .withPrimitiveTopology(PrimitiveTopology.DEBUG_LINE_STRIP)
-        .withCull(false)
-        .withDepthStencilState(DepthStencilState.DEFAULT)
-        .build();
-
-    public static final OitPipelineSet OIT_LINE_STRIP = OitPipelineSet.builder("debug_line_strip_vr",
-            RenderPipeline.builder(RenderPipelines.OIT_DEBUG_FILLED_SNIPPET)
-                .withBindGroupLayout(BindGroupLayouts.GLOBALS)
-                .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-                .withPrimitiveTopology(PrimitiveTopology.DEBUG_LINE_STRIP)
-                .withCull(false))
-        .build();
-
-    public static final RenderPipeline QUADS = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/quads_vr"))
-        .withCull(false)
-        .withDepthStencilState(DepthStencilState.DEFAULT)
-        .build();
-
-    public static final OitPipelineSet OIT_QUADS = OitPipelineSet.builder("quads_vr",
-            RenderPipeline.builder(RenderPipelines.OIT_DEBUG_FILLED_SNIPPET)
-                .withCull(false))
-        .build();
-
-    public static final RenderPipeline QUADS_ALWAYS = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/quads_always_vr"))
-        .withCull(false)
-        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true)).build();
-
-    public static final OitPipelineSet OIT_QUADS_ALWAYS = OitPipelineSet.builder("quads_always_vr",
-            RenderPipeline.builder(RenderPipelines.OIT_DEBUG_FILLED_SNIPPET)
-                .withCull(false))
-        .withAccumulateModifier(accumulate -> accumulate
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .withDepthBoundsModifier(bounds -> bounds
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .withTransmittanceModifier(trans -> trans
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)))
-        .build();
-
-    public static final RenderPipeline TRIANGLES_ALWAYS = RenderPipeline.builder(
-            RenderPipelines.DEBUG_FILLED_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/debug_triangles_vr"))
-        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-        .withCull(false)
-        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true)).build();
-
-    public static final RenderPipeline TRIANGLE_FAN_ALWAYS = RenderPipeline.builder(
-            RenderPipelines.DEBUG_FILLED_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/debug_triangle_fan_vr"))
-        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-        .withPrimitiveTopology(PrimitiveTopology.TRIANGLE_FAN)
-        .withCull(false)
-        .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true)).build();
-
-    public static final RenderPipeline TEXT_NO_CULL = RenderPipeline.builder(RenderPipelines.WORLD_TEXT_SNIPPET)
-        .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/text_no_cull_vr"))
-        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-        .withCull(false).build();
-
-    public static final OitPipelineSet OIT_TEXT_NO_CULL = OitPipelineSet.builder("text_no_cull_vr",
-            RenderPipeline.builder(RenderPipelines.WORLD_TEXT_SNIPPET)
-                .withCull(false))
-        .build();
+                return RenderPipelines.finishDynamicPipeline(
+                    builder,
+                    "text_no_cull_" + parameters.variant().name().toLowerCase(Locale.ROOT),
+                    parameters.variant().supportsOit(),
+                    parameters.oitStage(),
+                    nonOitBuilder -> {
+                        nonOitBuilder.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT));
+                        if (parameters.variant().hasPolygonOffset()) {
+                            nonOitBuilder.withDepthStencilState(
+                                new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, true, 1.0F, 10.0F));
+                        } else if (parameters.variant().affectedByFogAndLight()) {
+                            nonOitBuilder.withDepthStencilState(DepthStencilState.DEFAULT);
+                        } else {
+                            nonOitBuilder.withDepthStencilState(Optional.empty());
+                        }
+                    },
+                    null, null, null, null
+                );
+            }
+        );
+    }
 
     private static GpuSampler GUI_SAMPLER;
     private static GpuSampler GUI_SAMPLER_AF;

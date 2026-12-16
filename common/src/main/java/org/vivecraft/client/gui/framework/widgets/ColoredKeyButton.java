@@ -2,8 +2,8 @@ package org.vivecraft.client.gui.framework.widgets;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.network.chat.Component;
@@ -45,17 +45,17 @@ public class ColoredKeyButton extends ColoredButton {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         KeyboardTheme theme =
             this.keyboardTheme != null ? this.keyboardTheme : this.dh.vrSettings.physicalKeyboardTheme;
         theme.theme.updateColor(this.getColor(), this.key.id(), this.key.x(),
             this.key.y());
-        super.extractContents(graphics, mouseX, mouseY, partialTick);
+        super.extractContents(graphics);
 
         if (this.key.icon() != null) {
             TextureAtlasSprite sprite = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.GUI)
                 .getSprite(this.key.icon());
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.key.icon(),
+            graphics.blitSprite(GuiPipeline.TEXTURED, this.key.icon(),
                 this.getX() + this.getWidth() / 2 - sprite.contents().width() / 2,
                 this.getY() + this.getHeight() / 2 - sprite.contents().height() / 2,
                 sprite.contents().width(), sprite.contents().height(),

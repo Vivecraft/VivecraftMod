@@ -6,6 +6,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -39,7 +40,7 @@ public class GuiChatNotificationSelection extends GuiSelectionListScreen<Identif
             true, true,
             identifier -> new SilentButton(Component.literal("♫"),
                 b -> BuiltInRegistries.SOUND_EVENT.get(identifier)
-                    .ifPresent(soundEvent -> startSound(soundEvent.value(), b)),
+                    .ifPresent(soundEvent -> startSound(soundEvent, b)),
                 20, 20)
         );
     }
@@ -67,7 +68,7 @@ public class GuiChatNotificationSelection extends GuiSelectionListScreen<Identif
         ACTIVE_BUTTON = null;
     }
 
-    private static void startSound(SoundEvent soundEvent, AbstractWidget abstractWidget) {
+    private static void startSound(Holder<SoundEvent> soundEvent, AbstractWidget abstractWidget) {
         if (ACTIVE_SOUND != null) {
             stopSound();
         }

@@ -100,7 +100,7 @@ public class ModelUtils {
         // default player eye height, -0.2 neck offset
         float eyeHeight = 1.42F * rotInfo.worldScale;
 
-        float heightOffset = Mth.clamp(headPivot.y() - eyeHeight * rotInfo.heightScale, -eyeHeight, 0F);
+        float heightOffset = Math.clamp(headPivot.y() - eyeHeight * rotInfo.heightScale, -eyeHeight, 0F);
 
         float progress = heightOffset / -eyeHeight;
 

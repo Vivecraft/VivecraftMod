@@ -49,7 +49,7 @@ public class RenderHelper {
     public static final Identifier BLACK_TEXTURE = Identifier.parse("vivecraft:textures/black.png");
 
     public static GpuTextureView getGpuTexture(Identifier identifier) {
-        return MC.getTextureManager().getTexture(identifier).getTextureView();
+        return MC.getTextureManager().getTexture(identifier).textureView();
     }
 
     /**

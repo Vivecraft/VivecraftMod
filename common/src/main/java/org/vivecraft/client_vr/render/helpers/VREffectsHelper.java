@@ -10,6 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -644,6 +645,7 @@ public class VREffectsHelper {
         try (FeatureRenderDispatcher.PreparedFrame featureFrame = featureRenderer.prepareFrame(output)) {
             try (com.mojang.renderpearl.api.commands.RenderPass renderPass = RenderSystem.getDevice()
                 .createCommandEncoder().createRenderPass(() -> "Vivecraft Menu Room",
+                    RenderPassLayouts.COLOR_DEPTH,
                     MC.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
                     MC.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
             {
@@ -1115,6 +1117,7 @@ public class VREffectsHelper {
             try (FeatureRenderDispatcher.PreparedFrame featureFrame = featureRenderDispatcher.prepareFrame(output)) {
                 try (com.mojang.renderpearl.api.commands.RenderPass renderPass = RenderSystem.getDevice()
                     .createCommandEncoder().createRenderPass(() -> "Vivecraft face overlay",
+                        RenderPassLayouts.COLOR_DEPTH,
                         MC.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
                         MC.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
                 {

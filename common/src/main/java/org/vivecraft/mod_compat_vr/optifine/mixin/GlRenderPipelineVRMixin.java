@@ -1,7 +1,7 @@
 package org.vivecraft.mod_compat_vr.optifine.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,7 +19,7 @@ public class GlRenderPipelineVRMixin implements GlRenderPipelineExtension {
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void vivecraft$rememberName(
-        CallbackInfo ci, @Local(argsOnly = true) BackendRenderPipeline.CreateInfo createInfo)
+        CallbackInfo ci, @Local(argsOnly = true) CompiledRenderPipeline.CreateInfo createInfo)
     {
         this.vivecraft$pipelineName = createInfo.name();
     }

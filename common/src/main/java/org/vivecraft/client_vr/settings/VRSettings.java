@@ -15,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -1500,7 +1499,7 @@ public class VRSettings {
 
             float actualValue = Objects.requireNonNullElse(vrOption.setOptionFloatValue(newValue), newValue);
             if (this.overrides.hasSetting(vrOption)) {
-                actualValue = Mth.clamp(actualValue, this.overrides.getSetting(vrOption).getValueMin(),
+                actualValue = Math.clamp(actualValue, this.overrides.getSetting(vrOption).getValueMin(),
                     this.overrides.getSetting(vrOption).getValueMax());
             }
 
@@ -2516,7 +2515,7 @@ public class VRSettings {
                     SoundManager soundManager = Minecraft.getInstance().getSoundManager();
                     soundManager.reload();
                     // need to manually play this, since a reload cancels all sounds
-                    soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
                 }
             }
         },
@@ -2704,11 +2703,11 @@ public class VRSettings {
         }
 
         public double normalizeValue(float value) {
-            return Mth.clamp((this.snapToStep(value) - this.valueMin) / (this.valueMax - this.valueMin), 0.0F, 1.0F);
+            return Math.clamp((this.snapToStep(value) - this.valueMin) / (this.valueMax - this.valueMin), 0.0F, 1.0F);
         }
 
         public double denormalizeValue(float value) {
-            return this.snapToStep(this.valueMin + (this.valueMax - this.valueMin) * Mth.clamp(value, 0.0F, 1.0F));
+            return this.snapToStep(this.valueMin + (this.valueMax - this.valueMin) * Math.clamp(value, 0.0F, 1.0F));
         }
     }
 
@@ -3007,9 +3006,9 @@ public class VRSettings {
                 }
 
                 if (val instanceof Integer) {
-                    val = Mth.clamp(((Number) val).intValue(), (int) getValueMin(), (int) getValueMax());
+                    val = Math.clamp(((Number) val).intValue(), (int) getValueMin(), (int) getValueMax());
                 } else if (val instanceof Float) {
-                    val = Mth.clamp(((Number) val).floatValue(), getValueMin(), getValueMax());
+                    val = Math.clamp(((Number) val).floatValue(), getValueMin(), getValueMax());
                 }
 
                 return val;

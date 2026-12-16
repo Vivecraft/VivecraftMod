@@ -74,19 +74,20 @@ public abstract class FirstPersonHandsAndItemsRendererVRMixin {
     private static RenderType MAP_BACKGROUND;
 
     @Shadow
-    protected abstract void renderPlayerArm(
+    protected abstract void submitPlayerArm(
         PoseStack poseStack, SubmitNodeCollector submitNodeCollector,
-        int lightCoords, float inverseArmHeight, float attackValue, HumanoidArm arm, PlayerRenderState playerState);
+        int lightCoords, float inverseArmHeight, float attackValue, InteractionHand hand, HumanoidArm arm,
+        PlayerRenderState playerState);
 
     @Shadow
-    protected abstract void renderMap(
+    protected abstract void submitMap(
         PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int lightCoords,
-        ItemStack itemStack, boolean mainHand, FirstPersonHandsAndItemsRenderState state);
+        boolean mainHand, FirstPersonHandsAndItemsRenderState state);
 
-    @Inject(method = "renderPlayerArm", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "submitPlayerArm", at = @At("HEAD"), cancellable = true)
     private void vivecraft$overrideArm(
         PoseStack poseStack, SubmitNodeCollector collector, int combinedLight, float equippedProgress,
-        float swingProgress, HumanoidArm side, PlayerRenderState playerState, CallbackInfo ci)
+        float swingProgress, InteractionHand hand, HumanoidArm side, PlayerRenderState playerState, CallbackInfo ci)
     {
         if (VRState.VR_RUNNING) {
             vivecraft$vrPlayerArm(poseStack, collector, combinedLight, swingProgress, side, playerState);
@@ -107,9 +108,9 @@ public abstract class FirstPersonHandsAndItemsRendererVRMixin {
         }
     }
 
-    @Inject(method = "renderMap", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;Lnet/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer;)V"), cancellable = true)
+    @Inject(method = "submitMap", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;Lnet/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer;)V"), cancellable = true)
     private void vivecraft$overrideMapShaders(
-        PoseStack poseStack, SubmitNodeCollector collector, int packedLight, ItemStack stack,
+        PoseStack poseStack, SubmitNodeCollector collector, int packedLight,
         boolean mainHand, FirstPersonHandsAndItemsRenderState state, CallbackInfo ci)
     {
         // with shaders, at least iris, we can't provide a custom text pipeline so need to use entity
@@ -143,13 +144,13 @@ public abstract class FirstPersonHandsAndItemsRendererVRMixin {
             });
 
             if (hasMapData) {
-                this.minecraft.getMapRenderer().render(mapRenderState, poseStack, collector, false, packedLight);
+                this.minecraft.getMapRenderer().submit(mapRenderState, poseStack, collector, false, packedLight);
             }
             ci.cancel();
         }
     }
 
-    @ModifyArg(method = "renderMap", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;Lnet/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer;)V"))
+    @ModifyArg(method = "submitMap", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;Lnet/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer;)V"))
     private RenderType vivecraft$overrideMapVanilla(RenderType renderType) {
         if (VRState.VR_RUNNING) {
             return renderType == MAP_BACKGROUND ? VIVECRAFT$MAP_BACKGROUND_NO_CULL_TEXT :
@@ -198,7 +199,7 @@ public abstract class FirstPersonHandsAndItemsRendererVRMixin {
         }
 
         if (renderArm && !playerState.avatarRenderState.isInvisible) {
-            this.renderPlayerArm(poseStack, collector, combinedLight, equippedProgress, swingProgress, side,
+            this.submitPlayerArm(poseStack, collector, combinedLight, equippedProgress, swingProgress, hand, side,
                 playerState);
         }
 
@@ -229,7 +230,7 @@ public abstract class FirstPersonHandsAndItemsRendererVRMixin {
                 if (AlexCavesHelper.isLoaded() && AlexCavesHelper.isCaveMap(itemStack)) {
                     AlexCavesHelper.renderCaveMap(poseStack, collector, combinedLight, itemStack);
                 } else {
-                    this.renderMap(poseStack, collector, combinedLight, itemStack, mainHand, state);
+                    this.submitMap(poseStack, collector, combinedLight, mainHand, state);
                 }
             } else if (transformType == VivecraftItemRendering.VivecraftItemTransformType.TELESCOPE) {
                 if (additions.currentPass != RenderPass.SCOPEL && additions.currentPass != RenderPass.SCOPER) {
@@ -332,9 +333,9 @@ public abstract class FirstPersonHandsAndItemsRendererVRMixin {
         Identifier skin = playerState.avatarRenderState.skin.body().texturePath();
 
         if (rightHand) {
-            vrArmRenderer.renderRightHand(poseStack, collector, combinedLight, skin, true);
+            vrArmRenderer.submitRightHand(poseStack, collector, combinedLight, skin, true);
         } else {
-            vrArmRenderer.renderLeftHand(poseStack, collector, combinedLight, skin, true);
+            vrArmRenderer.submitLeftHand(poseStack, collector, combinedLight, skin, true);
         }
         poseStack.popPose();
     }

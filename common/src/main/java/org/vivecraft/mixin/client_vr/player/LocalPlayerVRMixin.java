@@ -8,14 +8,13 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Final;
@@ -398,21 +397,22 @@ public abstract class LocalPlayerVRMixin extends LocalPlayer_PlayerVRMixin imple
     @Unique
     public void vivecraft$stepSound(BlockPos blockPos, Vec3 soundPos) {
         BlockState blockState = this.level().getBlockState(blockPos);
-        SoundType soundType = blockState.getSoundType();
+        BlockSoundSet soundType = blockState.getSounds(this.level());
         BlockState aboveBlockState = this.level().getBlockState(blockPos.above());
 
         if (aboveBlockState.is(Blocks.SNOW)) {
-            soundType = aboveBlockState.getSoundType();
+            soundType = aboveBlockState.getSounds(this.level());
         }
 
         // TODO: liquid is deprecated
         if (!this.isSilent() && !blockState.liquid()) {
-            float volume = soundType.getVolume();
-            float pitch = soundType.getPitch();
-            SoundEvent soundevent = soundType.getStepSound();
-
-            this.level()
-                .playSound(null, soundPos.x, soundPos.y, soundPos.z, soundevent, this.getSoundSource(), volume, pitch);
+            float volume = soundType.volume();
+            float pitch = soundType.pitch();
+            soundType.stepSound().ifPresent(soundevent ->
+                this.level()
+                    .playSound(null, soundPos.x, soundPos.y, soundPos.z, soundevent, this.getSoundSource(), volume,
+                        pitch)
+            );
         }
     }
 

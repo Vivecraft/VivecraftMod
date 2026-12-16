@@ -47,48 +47,46 @@ public abstract class TitleScreenMixin extends Screen {
 
     @Unique
     private void vivecraft$addVRModeButton() {
-        this.vivecraft$vrModeButton = new Button.Builder(Component.translatable("vivecraft.gui.vr",
-            VRState.VR_ENABLED ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF), (button) -> {
-            VRState.VR_ENABLED = !VRState.VR_ENABLED;
-            ClientDataHolderVR.getInstance().vrSettings.vrEnabled = VRState.VR_ENABLED;
-            ClientDataHolderVR.getInstance().vrSettings.saveOptions();
+        this.vivecraft$vrModeButton = Button.builder(Component.translatable("vivecraft.gui.vr",
+                VRState.VR_ENABLED ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF), (button) -> {
+                VRState.VR_ENABLED = !VRState.VR_ENABLED;
+                ClientDataHolderVR.getInstance().vrSettings.vrEnabled = VRState.VR_ENABLED;
+                ClientDataHolderVR.getInstance().vrSettings.saveOptions();
 
-            button.setMessage(Component.translatable("vivecraft.gui.vr",
-                VRState.VR_ENABLED ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF));
-        })
+                button.setMessage(Component.translatable("vivecraft.gui.vr",
+                    VRState.VR_ENABLED ? CommonComponents.OPTION_ON : CommonComponents.OPTION_OFF));
+            })
             .size(56, 20)
             .pos(this.width / 2 + 104, this.height / 4 + 72)
             .tooltip(Tooltip.create(Component.translatable("vivecraft.options.VR_ENABLED.tooltip")))
             .build();
-        this.vivecraft$vrModeButton.visible = ClientDataHolderVR.getInstance().vrSettings.vrToggleButtonEnabled;
+        this.vivecraft$vrModeButton.setVisible(ClientDataHolderVR.getInstance().vrSettings.vrToggleButtonEnabled);
 
         this.addRenderableWidget(this.vivecraft$vrModeButton);
 
-        this.vivecraft$updateButton = new Button.Builder(Component.translatable("vivecraft.gui.update"),
-            (button) -> this.minecraft.gui.setScreen(new UpdateScreen()))
+        this.vivecraft$updateButton = Button.builder(Component.translatable("vivecraft.gui.update"),
+                (button) -> this.minecraft.gui.setScreen(new UpdateScreen()))
             .size(56, 20)
             .pos(this.width / 2 + 104, this.height / 4 + 96)
             .build();
 
-        this.vivecraft$updateButton.visible = UpdateChecker.HAS_UPDATE;
+        this.vivecraft$updateButton.setVisible(UpdateChecker.HAS_UPDATE);
 
         this.addRenderableWidget(this.vivecraft$updateButton);
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void vivecraft$renderToolTip(
-        GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci)
-    {
+    private void vivecraft$renderToolTip(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         // some mods cancel the title screen init
         if (this.vivecraft$updateButton != null) {
-            this.vivecraft$updateButton.visible = UpdateChecker.HAS_UPDATE;
+            this.vivecraft$updateButton.setVisible(UpdateChecker.HAS_UPDATE);
         }
 
         if (VRState.VR_INITIALIZED && !VRState.VR_RUNNING) {
             Component hotswitchMessage = Component.translatable("vivecraft.messages.vrhotswitchinginfo");
             graphics.tooltip(this.font,
                 this.font.split(hotswitchMessage, 280).stream().map(ClientTooltipComponent::create).toList(),
-                this.width / 2 - 140 - 12, 17, DefaultTooltipPositioner.INSTANCE, null, false);
+                this.width / 2 - 140 - 12, 17, DefaultTooltipPositioner.INSTANCE, null, 0);
         }
     }
 }

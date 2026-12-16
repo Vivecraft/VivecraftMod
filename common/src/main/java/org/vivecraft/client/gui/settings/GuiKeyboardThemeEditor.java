@@ -84,22 +84,22 @@ public class GuiKeyboardThemeEditor extends Screen {
                     (p, b) -> this.setShift(!this.isShift)));
 
         this.addRenderableWidget(
-            new Button.Builder(
-                Component.translatable("vivecraft.options.screen.loadkeyboardtheme.button"), button ->
-                this.minecraft.gui.setScreen(new GuiSelectionListScreen<>(
-                    Component.translatable("vivecraft.options.screen.loadkeyboardtheme"), this,
-                    () -> Arrays.stream(KeyboardTheme.values()).filter(t -> t != KeyboardTheme.CUSTOM).toList(),
-                    theme -> Component.translatable(theme.getLangKey()),
-                    null,
-                    theme -> {
-                        this.customTheme.load(theme == null ? KeyboardTheme.DEFAULT : theme);
-                        this.customTheme.save();
-                    }, true, true, null)))
+            Button.builder(
+                    Component.translatable("vivecraft.options.screen.loadkeyboardtheme.button"), button ->
+                        this.minecraft.gui.setScreen(new GuiSelectionListScreen<>(
+                            Component.translatable("vivecraft.options.screen.loadkeyboardtheme"), this,
+                            () -> Arrays.stream(KeyboardTheme.values()).filter(t -> t != KeyboardTheme.CUSTOM).toList(),
+                            theme -> Component.translatable(theme.getLangKey()),
+                            null,
+                            theme -> {
+                                this.customTheme.load(theme == null ? KeyboardTheme.DEFAULT : theme);
+                                this.customTheme.save();
+                            }, true, true, null)))
                 .bounds(this.width / 2 - 155, this.height - 30, 150, 20)
                 .build());
 
         this.addRenderableWidget(
-            new Button.Builder(Component.translatable("gui.back"), p -> onClose())
+            Button.builder(Component.translatable("gui.back"), p -> onClose())
                 .bounds(this.width / 2 + 5, this.height - 30, 150, 20)
                 .build());
     }
@@ -112,13 +112,13 @@ public class GuiKeyboardThemeEditor extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         if (this.reinit) {
             this.init();
             this.reinit = false;
         }
         graphics.centeredText(this.font, this.getTitle(), this.width / 2, 15, 0xFFFFFFFF);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
         graphics.centeredText(this.font, Component.translatable("vivecraft.messages.shifttopickcolor"),
             this.width / 2, 30, 0xFFFFFFFF);
     }

@@ -95,7 +95,7 @@ public abstract class CapeLayerMixin extends RenderLayer<AvatarRenderState, Play
             float lean = xRot / Mth.HALF_PI;
             if (lean >= 0) {
                 lean = (renderState.isCrouching ? renderState.capeLean - Mth.HALF_PI * 0.5F : renderState.capeLean) *
-                    (1F - Mth.clamp(lean, 0F, 1F));
+                    (1F - Math.clamp(lean, 0F, 1F));
             } else {
                 lean = 0F;
             }

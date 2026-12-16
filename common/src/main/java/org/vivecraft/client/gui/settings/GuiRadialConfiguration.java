@@ -54,14 +54,14 @@ public class GuiRadialConfiguration extends GuiVROptionsBase {
         this.vrTitle = "vivecraft.options.screen.radialmenu";
         this.clearWidgets();
 
-        this.addRenderableWidget(new Button.Builder(
-            this.isShift ?
-                Component.translatable("vivecraft.gui.radialmenu.mainset") :
-                Component.translatable("vivecraft.gui.radialmenu.alternateset"),
-            (p) -> {
-                this.isShift = !this.isShift;
-                this.reinit = true;
-            })
+        this.addRenderableWidget(Button.builder(
+                this.isShift ?
+                    Component.translatable("vivecraft.gui.radialmenu.mainset") :
+                    Component.translatable("vivecraft.gui.radialmenu.alternateset"),
+                (p) -> {
+                    this.isShift = !this.isShift;
+                    this.reinit = true;
+                })
             .size(150, 20)
             .pos(this.width / 2 + 2, this.height / 6 - 10)
             .build());
@@ -123,8 +123,8 @@ public class GuiRadialConfiguration extends GuiVROptionsBase {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(this.minecraft.font,
             Component.translatable("vivecraft.messages.radialmenubind.1"), this.width / 2, this.height - 50,
             0xFF55FF55);

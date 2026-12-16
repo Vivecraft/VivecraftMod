@@ -13,6 +13,7 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -41,8 +42,8 @@ import org.vivecraft.client_xr.render_pass.RenderPassManager;
 import org.vivecraft.client_xr.render_pass.WorldRenderPass;
 import org.vivecraft.mod_compat_vr.resolutioncontrol.ResolutionControlHelper;
 import org.vivecraft.mod_compat_vr.shaders.ShadersHelper;
-import oshi.SystemInfo;
 import oshi.hardware.GraphicsCard;
+import oshi.spi.SystemInfoFactory;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -374,9 +375,13 @@ public abstract class VRRenderer {
 
         try (com.mojang.renderpearl.api.commands.RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
             .createRenderPass(() -> "Stencil " + ClientDataHolderVR.getInstance().currentPass,
-                target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
+                RenderPassLayouts.COLOR_DEPTH,
+                target.getColorTextureView(), Optional.empty(),
+                target.getDepthTextureView(), OptionalDouble.empty()))
         {
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(VRShaders.TRIANGLES_ALWAYS));
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(VRShaders.debugPrimitive(
+                    new VRShaders.DebugPrimitiveVRParameters(PrimitiveTopology.TRIANGLES, true, null)),
+                renderPass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("DynamicTransforms", dynamicTransforms);
             renderPass.setVertexBuffer(0, buffer.slice());
@@ -933,7 +938,7 @@ public abstract class VRRenderer {
         {
             StringBuilder gpus = new StringBuilder();
             boolean onlyIntel = true;
-            for (GraphicsCard gpu : (new SystemInfo()).getHardware().getGraphicsCards()) {
+            for (GraphicsCard gpu : SystemInfoFactory.create().getHardware().getGraphicsCards()) {
                 gpus.append("\n");
                 if (gpu.getVendor().toLowerCase().contains("intel") ||
                     gpu.getName().toLowerCase().contains("intel"))

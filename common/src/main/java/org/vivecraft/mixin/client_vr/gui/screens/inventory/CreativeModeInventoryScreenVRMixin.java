@@ -41,7 +41,7 @@ public abstract class CreativeModeInventoryScreenVRMixin extends AbstractContain
         }
     }
 
-    @Inject(method = "selectTab", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/NonNullList;addAll(Ljava/util/Collection;)Z", ordinal = 1, shift = At.Shift.AFTER))
+    @Inject(method = "showTab", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/NonNullList;addAll(Ljava/util/Collection;)Z", ordinal = 1, shift = At.Shift.AFTER))
     private void vivecraft$addVivecraftItemsCategory(CreativeModeTab tab, CallbackInfo ci) {
         vivecraft$addCreativeItems(tab, this.menu.items);
     }

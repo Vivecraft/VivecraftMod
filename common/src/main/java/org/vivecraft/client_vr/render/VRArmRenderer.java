@@ -22,7 +22,7 @@ public class VRArmRenderer extends AvatarRenderer<AbstractClientPlayer> {
     }
 
     @Override
-    public void renderRightHand(
+    public void submitRightHand(
         PoseStack poseStack, SubmitNodeCollector collector, int combinedLight, Identifier identifier,
         boolean sleeve)
     {
@@ -32,7 +32,7 @@ public class VRArmRenderer extends AvatarRenderer<AbstractClientPlayer> {
     }
 
     @Override
-    public void renderLeftHand(
+    public void submitLeftHand(
         PoseStack poseStack, SubmitNodeCollector collector, int combinedLight, Identifier identifier,
         boolean sleeve)
     {
@@ -42,7 +42,7 @@ public class VRArmRenderer extends AvatarRenderer<AbstractClientPlayer> {
 
     /**
      * renders the player hand<br>
-     * copy of {@link AvatarRenderer#renderHand}
+     * copy of {@link AvatarRenderer#submitHand}
      *
      * @param side          controller this hand belongs to
      * @param poseStack     PoseStack top use for rendering

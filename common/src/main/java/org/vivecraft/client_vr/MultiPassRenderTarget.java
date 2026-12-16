@@ -52,8 +52,8 @@ public class MultiPassRenderTarget extends RenderTarget {
     }
 
     @Override
-    public void blitAndBlendToTexture(GpuTextureView gpuTextureView, GpuTextureView depthView) {
-        callOnTarget(r -> r.blitAndBlendToTexture(gpuTextureView, depthView));
+    public void blitAndBlendToTexture(GpuTextureView gpuTextureView) {
+        callOnTarget(r -> r.blitAndBlendToTexture(gpuTextureView));
     }
 
     @Override

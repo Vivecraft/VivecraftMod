@@ -1,11 +1,13 @@
 package org.vivecraft.mixin.client_vr;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -70,6 +72,12 @@ public class MouseHandlerVRMixin {
     @WrapWithCondition(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private boolean vivecraft$noTurning(LocalPlayer instance, double x, double y) {
         return !VRState.VR_RUNNING;
+    }
+
+
+    @ModifyExpressionValue(method = "refreshMouseState", at = @At(value = "FIELD", target = "Lnet/minecraft/client/MouseHandler;mouseGrabbed:Z", opcode = Opcodes.GETFIELD))
+    private boolean vivecraft$dontGrabMouse(boolean mouseGrabbed) {
+        return mouseGrabbed && (!VRState.VR_RUNNING || ClientDataHolderVR.getInstance().vrSettings.seated);
     }
 
     @Inject(method = "grabMouse", at = @At("HEAD"), cancellable = true)
