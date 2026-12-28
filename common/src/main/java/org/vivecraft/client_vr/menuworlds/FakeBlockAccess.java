@@ -263,6 +263,12 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter, NoiseBi
     }
 
     @Override
+    public Holder<Biome> getBiome(BlockPos pos) {
+        // the default LevelReader lookup returns null on 26.4, use the menuworld biome data
+        return this.biomeManager.getBiome(pos);
+    }
+
+    @Override
     public int getBlockTint(BlockPos blockPosIn, ColorResolver colorResolverIn) {
         int i = Minecraft.getInstance().options.biomeBlendRadius().get();
 
