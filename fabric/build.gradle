@@ -10,7 +10,7 @@ loom {
             setConfigName('Fabric Client')
             ideConfigGenerated(true)
             runDir('runs/client')
-            vmArgs("-Dmixin.debug=true")
+            vmArgs("-Dmixin.debug=true", "-DMC_DEBUG_ENABLED=true", "-DMC_DEBUG_HOTKEYS=true")
         }
         server {
             server()

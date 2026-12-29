@@ -9,6 +9,7 @@ import com.mojang.math.Axis;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.IndexType;
@@ -58,7 +59,6 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
-import org.apache.commons.lang3.tuple.Pair;
 import org.joml.*;
 import org.lwjgl.system.MemoryStack;
 import org.vivecraft.client.extensions.SectionBufferBuilderExtension;
@@ -113,13 +113,14 @@ public class MenuWorldRenderer {
     public int ticks = 0;
     public long time = 1000;
     public boolean fastTime;
-    private HashMap<ChunkSectionLayer, List<Pair<Integer, GpuBuffer>>> vertexBuffers;
+    private EnumMap<ChunkSectionLayer, LayerRenderData> chunkSections;
     private int lastMaxAnisotropy = -1;
     private GpuSampler chunkLayerSampler;
     private GpuBuffer starVBO;
     private int starIndexCount;
     private GpuBuffer skyVBO;
     private GpuBuffer endSkyVBO;
+    private TextureHandle endSkyTexture;
     private GpuBuffer sunVBO;
     private GpuBuffer moonVBO;
     private GpuBuffer sunriseVBO;
@@ -154,7 +155,8 @@ public class MenuWorldRenderer {
     private CompletableFuture<FakeBlockAccess> getWorldTask;
 
     public int renderMaxTime = 40;
-    public Vec3i segmentSize = new Vec3i(64, 64, 64);
+    // this needs to be 16x16x16 because the vanilla terrain format doesn't work beyond that
+    public Vec3i segmentSize = new Vec3i(16, 16, 16);
 
     private boolean building = false;
     private boolean reenableShaders = false;
@@ -316,64 +318,96 @@ public class MenuWorldRenderer {
     }
 
     private void renderChunkLayer(ChunkSectionLayerGroup group) {
+        boolean multiDraw = this.mc.levelRenderer.isChunkRenderingUsingMultiDrawIndirect();
+
+        Map<ChunkSectionLayer, GpuBufferSlice[]> chunkSectionInfos = new EnumMap<>(ChunkSectionLayer.class);
+        for (ChunkSectionLayer layer : group.layers()) {
+            LayerRenderData data = this.chunkSections.get(layer);
+            if (data == null) {
+                continue;
+            }
+            if (multiDraw) {
+                chunkSectionInfos.put(layer,
+                    new GpuBufferSlice[]{RenderSystem.getDynamicUniforms().writeChunkSectionsInstanced(
+                        data.chunkSectionInfos)});
+            } else {
+                chunkSectionInfos.put(layer, RenderSystem.getDynamicUniforms()
+                    .writeChunkSections(data.chunkSectionInfos.toArray(new DynamicGpuData.ChunkSectionInfo[0])));
+            }
+        }
+
         try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
             () -> "Menuworld: Terrain",
             RenderPassLayouts.COLOR_DEPTH,
             this.mc.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
             this.mc.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
         {
+            GpuTextureView blockAtlas = this.mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS)
+                .textureView();
+            GpuBufferSlice terrainTransformUbo = RenderSystem.getDynamicUniforms()
+                .writeTerrainTransform(RenderSystem.getModelViewMatrixCopy(), blockAtlas.getWidth(0),
+                    blockAtlas.getHeight(0));
+
+            RenderSystem.bindDefaultUniforms(renderPass);
+            renderPass.setUniform("TerrainUniform", terrainTransformUbo);
+            renderPass.setUniform("Sampler2", this.lightMapView,
+                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            renderPass.setUniform("Sampler0",
+                this.mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView(),
+                this.chunkLayerSampler);
+
             for (ChunkSectionLayer layer : group.layers()) {
-                renderPass.pushDebugGroup(layer::label);
-                List<Pair<Integer, GpuBuffer>> buffers = this.vertexBuffers.get(layer);
-                if (buffers.isEmpty()) {
+                LayerRenderData data = this.chunkSections.get(layer);
+                if (data == null) {
                     continue;
                 }
-                GpuTextureView blockAtlas = this.mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS)
-                    .textureView();
-                GpuBufferSlice terrainTransformUbo = RenderSystem.getDynamicUniforms()
-                    .writeTerrainTransform(RenderSystem.getModelViewMatrixCopy(), blockAtlas.getWidth(0),
-                        blockAtlas.getHeight(0));
+                renderPass.pushDebugGroup(layer::label);
 
-                boolean multiDraw = this.mc.levelRenderer.isChunkRenderingUsingMultiDrawIndirect();
+                renderPass.setPipeline(
+                    RenderSystem.getCompiledPipeline(layer.pipeline(multiDraw, false, false, false, null, false),
+                        renderPass.activeSubpass()));
 
-                GpuBufferSlice chunkSection;
+                renderPass.setUniform("TerrainVertexBuffer", data.vertexBuffer);
+
+                RenderSystem.AutoStorageIndexBuffer autoIndices = RenderSystem.getSequentialBuffer(
+                    PrimitiveTopology.QUADS);
+
+                IndexType indexType = data.indexType == null ? autoIndices.type() : data.indexType;
+                renderPass.setIndexBuffer(data.indexBuffer == null ? autoIndices.getBuffer() : data.indexBuffer,
+                    indexType);
+
                 if (multiDraw) {
-                    chunkSection = RenderSystem.getDynamicUniforms()
-                        // TODO 26.4 buffer offset maybe?
-                        .writeChunkSectionsInstanced(List.of(new DynamicGpuData.ChunkSectionInfo(0, 0, 0, 1.0F, 0, 0)));
-                } else {
-                    chunkSection = RenderSystem.getDynamicUniforms()
-                        // TODO 26.4 buffer offset maybe?
-                        .writeChunkSections(new DynamicGpuData.ChunkSectionInfo(0, 0, 0, 1.0F, 0, 0))[0];
-                }
+                    int maxDrawIndirectDrawCount = RenderSystem.getDevice().getDeviceInfo().limits()
+                        .maxDrawIndirectDrawCount();
+                    renderPass.setVertexBuffer(0, chunkSectionInfos.get(layer)[0]);
+                    GpuBuffer buffer = data.indirectCommandBuffer;
+                    long startOffset = 0;
+                    int remainingDrawCount = data.sections.size();
 
-                for (Pair<Integer, GpuBuffer> buffer : buffers) {
-                    RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(
-                        PrimitiveTopology.QUADS);
-                    GpuBuffer indexBuffer = autoStorageIndexBuffer.getBuffer(buffer.getLeft());
-
-                    renderPass.setUniform("TerrainUniform", terrainTransformUbo);
-                    if (multiDraw) {
-                        renderPass.setVertexBuffer(1, chunkSection);
-                    } else {
-                        renderPass.setUniform("ChunkSection", chunkSection);
+                    // taken net.minecraft.client.renderer.chunk.ChunkSectionsToRender.DrawIndirect.render
+                    while (remainingDrawCount > 0) {
+                        int passDrawCount = Integer.min(remainingDrawCount, maxDrawIndirectDrawCount);
+                        long length = passDrawCount * (long) RenderPass.INDIRECT_INDEXED_DRAW_SIZE;
+                        GpuBufferSlice passSlice = buffer.slice(startOffset, length);
+                        renderPass.drawIndexedIndirect(passSlice, passDrawCount);
+                        remainingDrawCount -= passDrawCount;
+                        startOffset += length;
                     }
-                    RenderSystem.bindDefaultUniforms(renderPass);
-                    renderPass.setPipeline(
-                        RenderSystem.getCompiledPipeline(layer.pipeline(multiDraw, false, false, false, null, false),
-                            renderPass.activeSubpass()));
-                    renderPass.setUniform("Sampler2", this.lightMapView,
-                        RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-                    renderPass.setUniform("Sampler0",
-                        this.mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView(),
-                        this.chunkLayerSampler);
-                    // TODO 1.21.6 maybe use drawMultipleIndexed
-                    renderPass.setVertexBuffer(0, buffer.getRight().slice());
-                    renderPass.setIndexBuffer(indexBuffer, autoStorageIndexBuffer.type());
-                    renderPass.drawIndexed(buffer.getLeft(), 1, 0, 0, 0);
+                } else {
+                    FrustumIntersection intersection = new FrustumIntersection().set(
+                        mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix.mul(
+                            RenderSystem.getModelViewStack(), new Matrix4f()));
+                    for (Section section : data.sections) {
+                        // only render chunks that intersect the view frustum
+                        if (intersection.testAab(section.minPos, section.maxPos)) {
+                            renderPass.setUniform("ChunkSection",
+                                chunkSectionInfos.get(layer)[section.sectionInfoIndex]);
+                            renderPass.drawIndexed(section.indexCount, 1, section.firstIndex, 0, 0);
+                        }
+                    }
                 }
+                renderPass.popDebugGroup();
             }
-            renderPass.popDebugGroup();
         }
     }
 
@@ -382,7 +416,7 @@ public class MenuWorldRenderer {
     }
 
     public void prepare() {
-        if (this.vertexBuffers == null && !this.building) {
+        if (this.chunkSections == null && !this.building) {
             VRSettings.LOGGER.info("Vivecraft: MenuWorlds: Building geometry...");
 
             // random offset to make the player fly
@@ -402,19 +436,26 @@ public class MenuWorldRenderer {
             }
 
             try {
-                this.vertexBuffers = new HashMap<>();
+                this.chunkSections = new EnumMap<>(ChunkSectionLayer.class);
                 this.bufferBuilders = new HashMap<>();
                 this.currentPositions = new HashMap<>();
-                for (ChunkSectionLayer layer : ChunkSectionLayer.values()) {
-                    this.vertexBuffers.put(layer, new LinkedList<>());
-                }
 
-                for (int x = -this.blockAccess.getXSize() / 2;
-                     x < this.blockAccess.getXSize() / 2; x += this.segmentSize.getX()) {
-                    for (int y = (int) -this.blockAccess.getGround(); y < this.blockAccess.getYSize() -
-                        (int) this.blockAccess.getGround(); y += this.segmentSize.getY()) {
-                        for (int z = -this.blockAccess.getZSize() / 2;
-                             z < this.blockAccess.getZSize() / 2; z += this.segmentSize.getZ()) {
+                Vector3i start = new Vector3i(
+                    -this.blockAccess.getXSize() / 2,
+                    (int) -this.blockAccess.getGround(),
+                    -this.blockAccess.getZSize() / 2);
+
+                Vector3i end = new Vector3i(
+                    this.blockAccess.getXSize() / 2,
+                    this.blockAccess.getYSize() - (int) this.blockAccess.getGround(),
+                    this.blockAccess.getZSize() / 2);
+
+                for (int x = Math.floorDiv(start.x(), this.segmentSize.getX()) * this.segmentSize.getX();
+                     x < end.x(); x += this.segmentSize.getX()) {
+                    for (int y = Math.floorDiv(start.y(), this.segmentSize.getY()) * this.segmentSize.getY();
+                         y < end.y(); y += this.segmentSize.getY()) {
+                        for (int z = Math.floorDiv(start.z(), this.segmentSize.getZ()) * this.segmentSize.getZ();
+                             z < end.z(); z += this.segmentSize.getZ()) {
                             BlockPos pos = new BlockPos(x, y, z);
                             Map<ChunkSectionLayer, SectionBufferBuilder> bufferMap = new EnumMap<>(
                                 ChunkSectionLayer.class);
@@ -518,7 +559,6 @@ public class MenuWorldRenderer {
         long realStartTime = ClientUtils.milliTime();
 
         try {
-            PoseStack thisPose = new PoseStack();
             int renderDistSquare = (this.renderDistance + 1) * (this.renderDistance + 1);
             ModelManager modelManager = this.mc.getModelManager();
             FluidRenderer fluidRenderer = new FluidRenderer(modelManager.getFluidStateModelSet());
@@ -572,17 +612,16 @@ public class MenuWorldRenderer {
                                     this.addAnimatedSprite(quad.materialInfo().sprite());
                                 }
                             }
-                            thisPose.pushPose();
-                            thisPose.translate(pos.getX(), pos.getY(), pos.getZ());
                             blockRenderer.tesselateBlock(
                                 quadOutput,
-                                pos.getX(), pos.getY(), pos.getZ(),
+                                Math.floorMod(pos.getX(), this.segmentSize.getX()),
+                                Math.floorMod(pos.getY(), this.segmentSize.getX()),
+                                Math.floorMod(pos.getZ(), this.segmentSize.getX()),
                                 this.blockAccess, pos, state,
                                 modelManager.getBlockStateModelSet().get(state),
                                 state.getSeed(pos)
                             );
                             count++;
-                            thisPose.popPose();
                         }
                     }
                 }
@@ -643,22 +682,141 @@ public class MenuWorldRenderer {
         long totalMemory = 0;
         int count = 0;
         int total = this.bufferBuilders.values().stream().mapToInt(Map::size).sum();
-        try (ByteBufferBuilder builder = new ByteBufferBuilder(32768)) {
-            for (var entry : entryList) {
-                for (var layerBuffer : entry.getValue().entrySet()) {
-                    ChunkSectionLayer layer = layerBuffer.getKey();
-                    SectionBufferBuilder bufferBuilder = layerBuffer.getValue();
-                    MeshData meshData = bufferBuilder.build();
-                    if (meshData != null) {
-                        if (layer == ChunkSectionLayer.TRANSLUCENT) {
-                            meshData.sortQuads(builder,
-                                VertexSorting.byDistance(0, Mth.frac(this.blockAccess.getGround()), 0), layer);
-                        }
-                        uploadGeometry(layer, meshData);
-                        count++;
+
+        // get needed size for uber buffers
+        EnumMap<ChunkSectionLayer, Integer> layerSizes = new EnumMap<>(ChunkSectionLayer.class);
+        EnumMap<ChunkSectionLayer, Integer> layerIndexCount = new EnumMap<>(ChunkSectionLayer.class);
+        EnumMap<ChunkSectionLayer, List<BufferData>> meshes = new EnumMap<>(ChunkSectionLayer.class);
+        int maxIndexSize = 0;
+        for (ChunkSectionLayer layer : ChunkSectionLayer.values()) {
+            int size = 0;
+            int indexCount = 0;
+            for (var section : (layer == ChunkSectionLayer.TRANSLUCENT ? entryList.reversed() : entryList)) {
+                if (section.getValue().containsKey(layer)) {
+                    SectionBufferBuilder builder = section.getValue().get(layer);
+                    MeshData mesh = builder.build();
+                    if (mesh != null) {
+                        List<BufferData> layerMeshes = meshes.getOrDefault(layer, new ArrayList<>());
+                        layerMeshes.add(new BufferData(section.getKey(), builder, mesh));
+                        meshes.put(layer, layerMeshes);
+                        size += mesh.vertexBufferSlice().size();
+                        indexCount += mesh.drawState().indexCount();
+                        maxIndexSize = Math.max(maxIndexSize, mesh.drawState().indexCount());
+                    } else {
+                        ((SectionBufferBuilderExtension) builder).vivecraft$freeBuffer();
                     }
-                    totalMemory += ((SectionBufferBuilderExtension) bufferBuilder).vivecraft$getBufferSize();
-                    ((SectionBufferBuilderExtension) bufferBuilder).vivecraft$freeBuffer();
+
+                    totalMemory += ((SectionBufferBuilderExtension) builder).vivecraft$getBufferSize();
+                }
+            }
+            layerSizes.put(layer, size);
+            layerIndexCount.put(layer, indexCount);
+        }
+
+        // make sure the autoindex buffer is large enough
+        if (maxIndexSize != 0) {
+            RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).requestIndexCount(maxIndexSize);
+        }
+
+        // create uber buffers
+        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+        try (ByteBufferBuilder builder = new ByteBufferBuilder(32768)) {
+            for (ChunkSectionLayer layer : ChunkSectionLayer.values()) {
+                int size = layerSizes.get(layer);
+                // only merge stuff that actually has data
+                if (size > 0) {
+                    // allocate uber buffer
+                    GpuBuffer uberVertex = RenderSystem.getDevice().createBuffer(() -> "Menuworld: Vertex " + layer,
+                        GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC,
+                        size);
+                    int vertexBufferOffset = 0;
+                    int indexBufferOffset = 0;
+                    int indexOffset = 0;
+
+                    // for translucents maybe?
+                    GpuBuffer uberIndex = null;
+                    IndexType indexType = null;
+                    // translucents need to be sorted, so they cannot use a sequential index bufffer
+                    if (layer == ChunkSectionLayer.TRANSLUCENT && layerIndexCount.get(layer) > 0) {
+                        // force INT index type, to not need to bother if some chunks use SHORTs and some INTs
+                        indexType = IndexType.INT;
+                        uberIndex = RenderSystem.getDevice().createBuffer(() -> "Menuworld: Index " + layer,
+                            GpuBuffer.USAGE_INDEX | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC,
+                            layerIndexCount.get(layer) * (long) indexType.bytes);
+                    }
+
+                    List<Section> sectionList = new ArrayList<>();
+                    List<DynamicGpuData.ChunkSectionInfo> chunkSectionInfos = new ArrayList<>();
+                    for (BufferData data : meshes.getOrDefault(layer, new ArrayList<>())) {
+                        count++;
+
+                        ByteBufferBuilder.Result sortedIndex = null;
+                        if (uberIndex != null) {
+                            // sort the vertices to the distance of the head
+                            // TODO maybe redo the sorting when walking in the room
+                            Vector3f position = MathUtils.subtractToVector3f(getEyePos(), new Vec3(data.pos));
+                            VertexSorting sort = VertexSorting.byDistance(position);
+                            MeshData.SortState sortState = data.mesh.sortQuads(builder, sort, layer);
+                            if (sortState != null) {
+                                sortedIndex = new MeshData.SortState(sortState.centroids(),
+                                    indexType).buildSortedIndexBuffer(builder, sort);
+                                encoder.writeToBuffer(uberIndex.slice(indexBufferOffset, sortedIndex.size()),
+                                    sortedIndex.byteBuffer());
+                            }
+                        }
+                        encoder.writeToBuffer(
+                            uberVertex.slice(vertexBufferOffset, data.mesh.vertexBufferSlice().size()),
+                            data.mesh.vertexBuffer());
+
+                        // taken from net.minecraft.client.renderer.LevelRenderer.extractSectionDrawGroups
+                        int formatSizeBytes = BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize();
+                        long faceCount = Long.divideUnsigned(data.mesh.drawState().indexCount(), 6L);
+                        long bakedFaceStartOffset = vertexBufferOffset + faceCount * layer.vertexBufferFaceSize();
+                        int vertexStartIndex = (int) Long.divideUnsigned(vertexBufferOffset, formatSizeBytes);
+                        int bakedFaceStartIndex = (int) Long.divideUnsigned(bakedFaceStartOffset, formatSizeBytes);
+                        int sectionInfoDataIndex = sectionList.size();
+
+                        Vector3fc minPos = new Vector3f(data.pos.getX(), data.pos.getY(), data.pos.getZ());
+                        Vector3fc maxPos = minPos.add(segmentSize.getX(), segmentSize.getY(), segmentSize.getZ(),
+                            new Vector3f());
+                        sectionList.add(
+                            new Section(minPos, maxPos,
+                                data.mesh.drawState().indexCount(), indexOffset, sectionInfoDataIndex));
+
+                        chunkSectionInfos.add(
+                            new DynamicGpuData.ChunkSectionInfo(data.pos.getX(), data.pos.getY(), data.pos.getZ(), 1.0F,
+                                vertexStartIndex, bakedFaceStartIndex));
+
+                        if (sortedIndex != null) {
+                            indexBufferOffset += sortedIndex.size();
+                            indexOffset += data.mesh.drawState().indexCount();
+                            sortedIndex.close();
+                        }
+                        vertexBufferOffset += data.mesh.vertexBufferSlice().size();
+                        // free data
+                        data.mesh.close();
+                        ((SectionBufferBuilderExtension) data.builder).vivecraft$freeBuffer();
+                    }
+
+                    GpuBuffer indirectCommandBuffer = RenderSystem.getDevice()
+                        .createBuffer(() -> "Menuworld: Command " + layer,
+                            GpuBuffer.USAGE_INDIRECT_PARAMETERS | GpuBuffer.USAGE_MAP_WRITE,
+                            (long) RenderPass.INDIRECT_INDEXED_DRAW_SIZE * sectionList.size());
+                    try (GpuBufferSlice.MappedView view = indirectCommandBuffer.slice().map(false, true)) {
+                        // taken from net.minecraft.client.renderer.DynamicGpuData.IndexedDraw.write
+                        view.data().position(0);
+                        for (Section section : sectionList) {
+                            view.data().putInt(section.indexCount) // indexCount
+                                .putInt(1) // instanceCount
+                                .putInt(section.firstIndex) // firstIndex
+                                .putInt(0) // baseVertex
+                                .putInt(section.sectionInfoIndex); // baseInstance
+                        }
+                    }
+
+                    chunkSections.put(layer,
+                        new LayerRenderData(uberVertex, uberIndex, indexType, indirectCommandBuffer, sectionList,
+                            chunkSectionInfos));
                 }
             }
         }
@@ -680,6 +838,14 @@ public class MenuWorldRenderer {
             IrisHelper.setShadersActive(true);
         }
     }
+
+    private record BufferData(BlockPos pos, SectionBufferBuilder builder, MeshData mesh) {}
+
+    private record Section(Vector3fc minPos, Vector3fc maxPos, int indexCount, int firstIndex, int sectionInfoIndex) {}
+
+    private record LayerRenderData(GpuBuffer vertexBuffer, @Nullable GpuBuffer indexBuffer,
+                                   @Nullable IndexType indexType, GpuBuffer indirectCommandBuffer,
+                                   List<Section> sections, List<DynamicGpuData.ChunkSectionInfo> chunkSectionInfos) {}
 
     public boolean isOnBuilderThread() {
         return this.builderThreads.contains(Thread.currentThread());
@@ -703,13 +869,6 @@ public class MenuWorldRenderer {
         this.builderError = null;
     }
 
-    private void uploadGeometry(ChunkSectionLayer layer, MeshData meshData) {
-        try (meshData) {
-            this.vertexBuffers.get(layer).add(Pair.of(meshData.drawState().indexCount(), RenderSystem.getDevice()
-                .createBuffer(null, GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, meshData.vertexBuffer())));
-        }
-    }
-
     public void cancelBuilding() {
         this.building = false;
         this.builderFutures.forEach(CompletableFuture::join);
@@ -727,15 +886,17 @@ public class MenuWorldRenderer {
 
     public void destroy() {
         cancelBuilding();
-        if (this.vertexBuffers != null) {
-            for (List<Pair<Integer, GpuBuffer>> buffers : this.vertexBuffers.values()) {
-                for (Pair<Integer, GpuBuffer> buffer : buffers) {
-                    if (buffer.getRight() != null) {
-                        buffer.getRight().close();
-                    }
+        if (this.chunkSections != null) {
+            for (LayerRenderData data : this.chunkSections.values()) {
+                data.vertexBuffer.close();
+                if (data.indexBuffer != null) {
+                    data.indexBuffer.close();
+                }
+                if (data.indirectCommandBuffer != null) {
+                    data.indirectCommandBuffer.close();
                 }
             }
-            this.vertexBuffers = null;
+            this.chunkSections = null;
         }
         this.animatedSprites = null;
         this.endFlashState = null;
@@ -860,6 +1021,7 @@ public class MenuWorldRenderer {
         this.buildSunQuad();
         this.buildMoonPhases();
         this.buildSunriseFan();
+        this.endSkyTexture = this.mc.getTextureManager().getTexture(END_SKY_LOCATION);
     }
 
     public boolean isReady() {
@@ -1086,7 +1248,6 @@ public class MenuWorldRenderer {
 
     private void renderEndSky(RenderPass renderPass) {
         if (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSkyEnabled()) {
-            TextureHandle endSkyTexture = this.mc.getTextureManager().getTexture(END_SKY_LOCATION);
 
             RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(
                 PrimitiveTopology.QUADS);
@@ -1103,7 +1264,7 @@ public class MenuWorldRenderer {
                 renderPass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-            renderPass.setUniform("Sampler0", endSkyTexture.textureView(), endSkyTexture.sampler());
+            renderPass.setUniform("Sampler0", this.endSkyTexture.textureView(), this.endSkyTexture.sampler());
             renderPass.setVertexBuffer(0, this.endSkyVBO.slice());
             renderPass.setIndexBuffer(indexBuffer, autoStorageIndexBuffer.type());
             renderPass.drawIndexed(36, 1, 0, 0, 0);

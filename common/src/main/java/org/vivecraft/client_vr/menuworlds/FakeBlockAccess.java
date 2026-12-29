@@ -245,7 +245,7 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter, NoiseBi
     @Override
     public BlockState getBlockState(BlockPos pos) {
         if (!checkCoords(pos)) {
-            return Blocks.BEDROCK.defaultBlockState();
+            return Blocks.AIR.defaultBlockState();
         }
 
         BlockState state = this.blocks[encodeCoords(pos)];
@@ -422,7 +422,7 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter, NoiseBi
 
     @Override
     public Holder<Biome> getUncachedBiome(int x, int y, int z) {
-        return null;
+        return getNoiseBiome(x / 2, y / 2, z / 2);
     }
 
     @Override

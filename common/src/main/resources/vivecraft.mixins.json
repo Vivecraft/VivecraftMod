@@ -20,7 +20,6 @@
     "client.player.AbstractClientPlayerMixin",
     "client.renderer.ItemBlockRenderTypesMixin",
     "client.renderer.SubmitNodeCollectionMixin",
-    "client.renderer.block.FluidRendererMixin",
     "client.renderer.entity.AvatarRendererMixin",
     "client.renderer.entity.EntityHitboxDebugRendererMixin",
     "client.renderer.entity.EntityRenderDispatcherMixin",
