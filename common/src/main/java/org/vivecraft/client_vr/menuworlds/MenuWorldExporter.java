@@ -347,6 +347,7 @@ public class MenuWorldExporter {
                 attributes.set(EnvironmentAttributes.SKY_COLOR,
                     ARGB.vector3fFromRGB24(OverworldBiomes.calculateSkyColor(0.8f)));
                 attributes.set(EnvironmentAttributes.AMBIENT_LIGHT_COLOR, ARGB.vector3fFromRGB24(-16119286));
+                attributes.set(EnvironmentAttributes.HAS_SKY_OCCLUDER, true);
                 timeline = timelines != null ?
                     HolderSet.direct(timelines.getOrThrow(Timelines.OVERWORLD_DAY),
                         timelines.getOrThrow(Timelines.MOON)) :

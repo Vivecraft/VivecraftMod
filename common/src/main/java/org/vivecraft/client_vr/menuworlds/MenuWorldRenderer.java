@@ -1225,7 +1225,6 @@ public class MenuWorldRenderer {
                 // RenderSystem.disableTexture();
 
                 if (this.hasSkyOccluder) {
-                    // TODO 26.4 check if this works at all, since ther is no vertex buffer
                     poseStack.pushMatrix();
                     GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
                         .writeTransform(new Matrix4f(poseStack), new Vector4f(this.fogRenderer.fogColor));
@@ -1878,6 +1877,7 @@ public class MenuWorldRenderer {
             if (this.lastOccluderStartAngle != occluderStartAngle ||
                 this.lastOccluderEndAngle != occluderEndAngle)
             {
+                this.skyOccluderUbo.rotate();
                 try (GpuBufferSlice.MappedView view = this.skyOccluderUbo.currentBuffer().map(false, true)) {
                     Std140Builder.intoBuffer(view.data()).putFloat(occluderStartAngle)
                         .putFloat(occluderEndAngle);
@@ -1885,7 +1885,6 @@ public class MenuWorldRenderer {
 
                 this.lastOccluderEndAngle = occluderEndAngle;
                 this.lastOccluderStartAngle = occluderStartAngle;
-                this.skyOccluderUbo.rotate();
             }
         }
     }
