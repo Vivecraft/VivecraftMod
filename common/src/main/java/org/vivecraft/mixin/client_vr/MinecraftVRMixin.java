@@ -1,6 +1,7 @@
 package org.vivecraft.mixin.client_vr;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -92,6 +93,7 @@ import org.vivecraft.mod_compat_vr.ReplayHelper;
 import org.vivecraft.mod_compat_vr.immersiveportals.ImmersivePortalsHelper;
 import org.vivecraft.mod_compat_vr.shaders.ShadersHelper;
 
+import javax.annotation.Nullable;
 import java.util.Map;
 
 // inject late, to let other mods disable the hud rendering
@@ -100,6 +102,9 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
 
     @Unique
     private CameraType vivecraft$lastCameraType;
+
+    @Unique
+    private InputType vivecraft$lastInputTypeOverride;
 
     // keep track if we polled already for this frame
     @Unique
@@ -780,6 +785,11 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         }
     }
 
+    @ModifyReturnValue(method = "getLastInputType", at = @At("RETURN"))
+    private InputType vivecraft$overrideLastInputType(InputType lastInputType) {
+        return this.vivecraft$lastInputTypeOverride != null ? this.vivecraft$lastInputTypeOverride : lastInputType;
+    }
+
     /**
      * switches the VR state
      *
@@ -884,5 +894,11 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
     @Override
     public float vivecraft$getPartialTick() {
         return this.deltaTracker.getGameTimeDeltaPartialTick(false);
+    }
+
+    @Unique
+    @Override
+    public void vivecraft$setLastInputTypeOverride(@Nullable InputType inputTypeOverride) {
+        this.vivecraft$lastInputTypeOverride = inputTypeOverride;
     }
 }

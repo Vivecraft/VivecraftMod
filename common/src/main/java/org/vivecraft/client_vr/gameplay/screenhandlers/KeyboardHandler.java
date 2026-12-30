@@ -1,6 +1,7 @@
 package org.vivecraft.client_vr.gameplay.screenhandlers;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -12,6 +13,7 @@ import org.lwjgl.sdl.SDLMouse;
 import org.vivecraft.api.client.data.CloseKeyboardContext;
 import org.vivecraft.api.client.data.OpenKeyboardContext;
 import org.vivecraft.client_vr.ClientDataHolderVR;
+import org.vivecraft.client_vr.extensions.MinecraftExtension;
 import org.vivecraft.client_vr.gui.GuiKeyboard;
 import org.vivecraft.client_vr.gui.PhysicalKeyboard;
 import org.vivecraft.client_vr.provider.ControllerType;
@@ -185,6 +187,7 @@ public class KeyboardHandler {
         int x2 = (int) (Math.min(Math.max((int) UI.cursorX2, 0), GuiHandler.GUI_WIDTH) * uiScaleX);
         int y2 = (int) (Math.min(Math.max((int) UI.cursorY2, 0), GuiHandler.GUI_HEIGHT) * uiScaleY);
 
+        ((MinecraftExtension) Minecraft.getInstance()).vivecraft$setLastInputTypeOverride(InputType.MOUSE);
         if (POINTED_L && GuiHandler.KEY_KEYBOARD_CLICK.consumeClick(ControllerType.LEFT)) {
             UI.mouseClicked(new MouseButtonEvent(x1, y1, new MouseButtonInfo(SDLMouse.SDL_BUTTON_LEFT, 0)), false);
             LAST_PRESSED_CLICK_L = true;
@@ -204,6 +207,7 @@ public class KeyboardHandler {
             UI.mouseReleased(new MouseButtonEvent(x2, y2, new MouseButtonInfo(SDLMouse.SDL_BUTTON_LEFT, 0)));
             LAST_PRESSED_CLICK_R = false;
         }
+        ((MinecraftExtension) Minecraft.getInstance()).vivecraft$setLastInputTypeOverride(null);
 
         if (GuiHandler.KEY_KEYBOARD_SHIFT.consumeClick()) {
             UI.setShift(true);

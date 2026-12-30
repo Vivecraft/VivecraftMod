@@ -1,6 +1,8 @@
 package org.vivecraft.client_vr.gameplay.screenhandlers;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import net.minecraft.client.InputType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.util.Mth;
@@ -11,6 +13,7 @@ import org.lwjgl.sdl.SDLMouse;
 import org.vivecraft.client.VivecraftVRMod;
 import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.VRData;
+import org.vivecraft.client_vr.extensions.MinecraftExtension;
 import org.vivecraft.client_vr.gui.GuiRadial;
 import org.vivecraft.client_vr.provider.ControllerType;
 
@@ -136,6 +139,8 @@ public class RadialHandler {
         int x2 = (int) (Math.min(Math.max((int) UI.cursorX2, 0), GuiHandler.GUI_WIDTH) * uiScaleX);
         int y2 = (int) (Math.min(Math.max((int) UI.cursorY2, 0), GuiHandler.GUI_HEIGHT) * uiScaleY);
 
+        ((MinecraftExtension) Minecraft.getInstance()).vivecraft$setLastInputTypeOverride(InputType.MOUSE);
+
         if (DH.vrSettings.radialModeHold) {
             if (ACTIVE_CONTROLLER == null) {
                 return;
@@ -177,6 +182,7 @@ public class RadialHandler {
                 LAST_PRESSED_CLICK_R = false;
             }
         }
+        ((MinecraftExtension) Minecraft.getInstance()).vivecraft$setLastInputTypeOverride(null);
     }
 
     private static void click(int x, int y) {
