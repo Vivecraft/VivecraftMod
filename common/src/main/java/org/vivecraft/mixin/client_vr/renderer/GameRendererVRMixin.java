@@ -40,6 +40,7 @@ import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.MethodHolder;
 import org.vivecraft.client_vr.VRData;
 import org.vivecraft.client_vr.VRState;
+import org.vivecraft.client_vr.extensions.CameraExtension;
 import org.vivecraft.client_vr.extensions.GameRendererExtension;
 import org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler;
 import org.vivecraft.client_vr.render.VRShaders;
@@ -208,8 +209,9 @@ public abstract class GameRendererVRMixin
             return shouldRenderLevel;
         } else {
             if (!shouldRenderLevel) {
-                // we still need the camera setup outside a level
-                this.mainCamera.extractRenderState(this.gameRenderState.levelRenderState.cameraRenderState, 0);
+                // we still need some of the camera setup outside a level
+                ((CameraExtension) this.mainCamera).vivecraft$extractBasicRenderState(
+                    this.gameRenderState.levelRenderState.cameraRenderState);
             }
             return this.vivecraft$shouldDrawGui && this.minecraft.isGameLoadFinished() && this.minecraft.level != null;
         }

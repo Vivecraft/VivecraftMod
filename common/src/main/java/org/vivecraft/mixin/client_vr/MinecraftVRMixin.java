@@ -54,7 +54,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.vivecraft.api.data.VRBodyPart;
 import org.vivecraft.client.ClientVRPlayers;
 import org.vivecraft.client.VivecraftVRMod;
 import org.vivecraft.client.gui.VivecraftClickEvent;
@@ -504,13 +503,15 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
     {
         if (VRState.VR_RUNNING) {
             if (ClientDataHolderVR.getInstance().vrSettings.seated || !TelescopeTracker.isTelescope(itemstack)) {
+                ClientNetworking.sendActiveHand(hand, false);
                 if (ClientDataHolderVR.getInstance().vrSettings.seated &&
+                    ClientDataHolderVR.getInstance().vrSettings.aimDevice != VRSettings.AimDevice.HMD &&
                     (itemstack.getItem() instanceof BucketItem || itemstack.getItem() instanceof BoatItem))
                 {
-                    // these need to aim from the head or they mismatch
-                    ClientNetworking.sendActiveBodyPart(VRBodyPart.HEAD, true);
-                } else {
-                    ClientNetworking.sendActiveHand(hand, false);
+                    // these need to aim from the real position, since the server would try to aim from the
+                    // visual seated arm position
+                    ClientNetworking.overrideAimPos(
+                        ClientDataHolderVR.getInstance().vrPlayer.getVRDataWorld().getController(0).getPosition());
                 }
             } else {
                 // no telescope use in standing vr
@@ -525,6 +526,7 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
     private void vivecraft$sendActiveHandStartReset(CallbackInfo ci) {
         if (VRState.VR_RUNNING) {
             ClientNetworking.resetActiveBodyPart();
+            ClientNetworking.resetAim(0);
         }
     }
 

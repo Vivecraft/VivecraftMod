@@ -9,11 +9,14 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Projection;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector2ic;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
@@ -29,6 +32,7 @@ import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.MethodHolder;
 import org.vivecraft.client_vr.VRData;
 import org.vivecraft.client_vr.VRState;
+import org.vivecraft.client_vr.extensions.CameraExtension;
 import org.vivecraft.client_vr.extensions.WindowExtension;
 import org.vivecraft.client_vr.render.helpers.RenderHelper;
 import org.vivecraft.client_vr.render.helpers.ShaderHelper;
@@ -37,7 +41,7 @@ import org.vivecraft.client_xr.render_pass.RenderPassType;
 import org.vivecraft.mod_compat_vr.shaders.ShadersHelper;
 
 @Mixin(Camera.class)
-public abstract class CameraVRMixin {
+public abstract class CameraVRMixin implements CameraExtension {
     @Unique
     private static final float vivecraft$MIN_CLIP_DISTANCE = 0.02F;
 
@@ -47,6 +51,20 @@ public abstract class CameraVRMixin {
 
     @Shadow
     private Entity entity;
+
+    @Shadow
+    private float yRot;
+
+    @Shadow
+    private float xRot;
+
+    @Shadow
+    @Final
+    private Quaternionf rotation;
+
+    @Shadow
+    @Final
+    private BlockPos.MutableBlockPos blockPosition;
 
     @Shadow
     private Vec3 position;
@@ -75,6 +93,9 @@ public abstract class CameraVRMixin {
 
     @Shadow
     protected abstract void setupPerspective(float zNear, float zFar, float fov, float width, float height);
+
+    @Shadow
+    public abstract Matrix4f getViewRotationMatrix(Matrix4f dest);
 
     @Shadow
     protected abstract void alignWithEntity(float partialTicks);
@@ -157,9 +178,14 @@ public abstract class CameraVRMixin {
     }
 
     @WrapOperation(method = {"getViewRotationProjectionMatrix", "extractRenderState"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/Projection;getMatrix(Lorg/joml/Matrix4f;)Lorg/joml/Matrix4f;"))
-    private Matrix4f vivecraft$vrProjection(
+    private Matrix4f vivecraft$wrapVrProjection(
         Projection instance, Matrix4f dest, Operation<Matrix4f> original)
     {
+        return vivecraft$vrProjection(instance, dest, original);
+    }
+
+    @Unique
+    private Matrix4f vivecraft$vrProjection(Projection instance, Matrix4f dest, Operation<Matrix4f> original) {
         ClientDataHolderVR dataHolder = ClientDataHolderVR.getInstance();
         if (RenderPassType.isVanilla() ||
             (dataHolder.currentPass != RenderPass.LEFT && dataHolder.currentPass != RenderPass.RIGHT))
@@ -239,5 +265,19 @@ public abstract class CameraVRMixin {
         );
         // isDetached is only true if some other mod has changed it since update
         return renderSelf || isDetached;
+    }
+
+    @Unique
+    @Override
+    public void vivecraft$extractBasicRenderState(CameraRenderState cameraState) {
+        cameraState.pos = this.position;
+        cameraState.xRot = this.xRot;
+        cameraState.yRot = this.yRot;
+        cameraState.blockPos = this.blockPosition;
+        cameraState.orientation.set(this.rotation);
+        cameraState.depthFar = this.depthFar;
+        vivecraft$vrProjection(this.projection, cameraState.projectionMatrix,
+            (obj) -> ((Projection) obj[0]).getMatrix((Matrix4f) obj[1]));
+        this.getViewRotationMatrix(cameraState.viewRotationMatrix);
     }
 }
