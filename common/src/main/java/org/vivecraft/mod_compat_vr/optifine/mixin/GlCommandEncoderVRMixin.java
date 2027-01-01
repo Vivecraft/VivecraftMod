@@ -28,7 +28,7 @@ public class GlCommandEncoderVRMixin {
                 .startsWith("vivecraft:"))
             {
                 boolean hasSampler = false;
-                for (int i = 0; i < renderpass.pipeline.program().uniforms.size(); i++) {
+                for (int i = 0; i < renderpass.pipeline.program().uniformCount(); i++) {
                     if (renderpass.pipeline.program().getUniform(i) instanceof Uniform.Sampler) {
                         hasSampler = true;
                     }

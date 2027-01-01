@@ -9,7 +9,6 @@ import com.mojang.math.Axis;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.IndexType;
@@ -26,15 +25,12 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.FogRenderer;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.client.renderer.pipeline.variant.ParticleRenderPipelineVariant;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.model.ModelManager;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.network.chat.Component;
@@ -59,9 +55,10 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
+import org.apache.commons.lang3.tuple.Pair;
 import org.joml.*;
 import org.lwjgl.system.MemoryStack;
-import org.vivecraft.client.extensions.SectionBufferBuilderExtension;
+import org.vivecraft.client.extensions.BufferBuilderExtension;
 import org.vivecraft.client.utils.ClientUtils;
 import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.extensions.OptionInstanceExtension;
@@ -113,22 +110,17 @@ public class MenuWorldRenderer {
     public int ticks = 0;
     public long time = 1000;
     public boolean fastTime;
-    private EnumMap<ChunkSectionLayer, LayerRenderData> chunkSections;
+    private HashMap<ChunkSectionLayer, List<Pair<Integer, GpuBuffer>>> vertexBuffers;
     private int lastMaxAnisotropy = -1;
     private GpuSampler chunkLayerSampler;
     private GpuBuffer starVBO;
     private int starIndexCount;
     private GpuBuffer skyVBO;
+    private GpuBuffer sky2VBO;
     private GpuBuffer endSkyVBO;
-    private TextureHandle endSkyTexture;
     private GpuBuffer sunVBO;
     private GpuBuffer moonVBO;
     private GpuBuffer sunriseVBO;
-    private final MappableRingBuffer skyOccluderUbo = new MappableRingBuffer(() -> "Sky occluder UBO",
-        GpuBuffer.USAGE_MAP_WRITE | GpuBuffer.USAGE_UNIFORM, new Std140SizeCalculator().putFloat().putFloat().get());
-    private boolean hasSkyOccluder;
-    private float lastOccluderEndAngle;
-    private float lastOccluderStartAngle;
     private GpuBuffer endFlashVBO;
     private EndFlashState endFlashState;
     private GpuBuffer weatherBuffer;
@@ -155,13 +147,12 @@ public class MenuWorldRenderer {
     private CompletableFuture<FakeBlockAccess> getWorldTask;
 
     public int renderMaxTime = 40;
-    // this needs to be 16x16x16 because the vanilla terrain format doesn't work beyond that
-    public Vec3i segmentSize = new Vec3i(16, 16, 16);
+    public Vec3i segmentSize = new Vec3i(64, 64, 64);
 
     private boolean building = false;
     private boolean reenableShaders = false;
     private long buildStartTime;
-    private Map<BlockPos, Map<ChunkSectionLayer, SectionBufferBuilder>> bufferBuilders;
+    private Map<BlockPos, Map<ChunkSectionLayer, BufferBuilder>> bufferBuilders;
     private Map<BlockPos, BlockPos.MutableBlockPos> currentPositions;
     private Map<BlockPos, Integer> blockCounts;
     private Map<BlockPos, Long> renderTimes;
@@ -252,7 +243,6 @@ public class MenuWorldRenderer {
         }
 
         this.updateGlobalSettings();
-        this.updateSkyOccluder();
 
         poseStack.pushMatrix();
 
@@ -318,95 +308,56 @@ public class MenuWorldRenderer {
     }
 
     private void renderChunkLayer(ChunkSectionLayerGroup group) {
-        boolean multiDraw = this.mc.levelRenderer.isChunkRenderingUsingMultiDrawIndirect();
-
-        Map<ChunkSectionLayer, GpuBufferSlice[]> chunkSectionInfos = new EnumMap<>(ChunkSectionLayer.class);
         for (ChunkSectionLayer layer : group.layers()) {
-            LayerRenderData data = this.chunkSections.get(layer);
-            if (data == null) {
+            List<Pair<Integer, GpuBuffer>> buffers = this.vertexBuffers.get(layer);
+            if (buffers.isEmpty()) {
                 continue;
             }
-            if (multiDraw) {
-                chunkSectionInfos.put(layer,
-                    new GpuBufferSlice[]{RenderSystem.getDynamicUniforms().writeChunkSectionsInstanced(
-                        data.chunkSectionInfos)});
-            } else {
-                chunkSectionInfos.put(layer, RenderSystem.getDynamicUniforms()
-                    .writeChunkSections(data.chunkSectionInfos.toArray(new DynamicGpuData.ChunkSectionInfo[0])));
-            }
-        }
-
-        try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-            () -> "Menuworld: Terrain",
-            RenderPassLayouts.COLOR_DEPTH,
-            this.mc.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
-            this.mc.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
-        {
             GpuTextureView blockAtlas = this.mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS)
-                .textureView();
+                .getTextureView();
             GpuBufferSlice terrainTransformUbo = RenderSystem.getDynamicUniforms()
                 .writeTerrainTransform(RenderSystem.getModelViewMatrixCopy(), blockAtlas.getWidth(0),
                     blockAtlas.getHeight(0));
 
-            RenderSystem.bindDefaultUniforms(renderPass);
-            renderPass.setUniform("TerrainUniform", terrainTransformUbo);
-            renderPass.setUniform("Sampler2", this.lightMapView,
-                RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-            renderPass.setUniform("Sampler0",
-                this.mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView(),
-                this.chunkLayerSampler);
+            boolean multiDraw = this.mc.levelRenderer.isChunkRenderingUsingMultiDrawIndirect();
 
-            for (ChunkSectionLayer layer : group.layers()) {
-                LayerRenderData data = this.chunkSections.get(layer);
-                if (data == null) {
-                    continue;
-                }
-                renderPass.pushDebugGroup(layer::label);
+            GpuBufferSlice chunkSection;
+            if (multiDraw) {
+                chunkSection = RenderSystem.getDynamicUniforms()
+                    .writeChunkSectionsInstanced(List.of(new DynamicGpuData.ChunkSectionInfo(0, 0, 0, 1.0F)));
+            } else {
+                chunkSection = RenderSystem.getDynamicUniforms()
+                    .writeChunkSections(new DynamicGpuData.ChunkSectionInfo(0, 0, 0, 1.0F))[0];
+            }
 
-                renderPass.setPipeline(
-                    RenderSystem.getCompiledPipeline(layer.pipeline(multiDraw, false, false, false, null, false),
-                        renderPass.activeSubpass()));
-
-                renderPass.setUniform("TerrainVertexBuffer", data.vertexBuffer);
-
-                RenderSystem.AutoStorageIndexBuffer autoIndices = RenderSystem.getSequentialBuffer(
+            for (Pair<Integer, GpuBuffer> buffer : buffers) {
+                RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(
                     PrimitiveTopology.QUADS);
+                GpuBuffer indexBuffer = autoStorageIndexBuffer.getBuffer(buffer.getLeft());
 
-                IndexType indexType = data.indexType == null ? autoIndices.type() : data.indexType;
-                renderPass.setIndexBuffer(data.indexBuffer == null ? autoIndices.getBuffer() : data.indexBuffer,
-                    indexType);
-
-                if (multiDraw) {
-                    int maxDrawIndirectDrawCount = RenderSystem.getDevice().getDeviceInfo().limits()
-                        .maxDrawIndirectDrawCount();
-                    renderPass.setVertexBuffer(0, chunkSectionInfos.get(layer)[0]);
-                    GpuBuffer buffer = data.indirectCommandBuffer;
-                    long startOffset = 0;
-                    int remainingDrawCount = data.sections.size();
-
-                    // taken net.minecraft.client.renderer.chunk.ChunkSectionsToRender.DrawIndirect.render
-                    while (remainingDrawCount > 0) {
-                        int passDrawCount = Integer.min(remainingDrawCount, maxDrawIndirectDrawCount);
-                        long length = passDrawCount * (long) RenderPass.INDIRECT_INDEXED_DRAW_SIZE;
-                        GpuBufferSlice passSlice = buffer.slice(startOffset, length);
-                        renderPass.drawIndexedIndirect(passSlice, passDrawCount);
-                        remainingDrawCount -= passDrawCount;
-                        startOffset += length;
+                try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                    () -> "Menuworld: " + layer.label(),
+                    this.mc.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
+                    this.mc.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
+                {
+                    renderPass.setUniform("TerrainUniform", terrainTransformUbo);
+                    if (multiDraw) {
+                        renderPass.setVertexBuffer(1, chunkSection);
+                    } else {
+                        renderPass.setUniform("ChunkSection", chunkSection);
                     }
-                } else {
-                    FrustumIntersection intersection = new FrustumIntersection().set(
-                        mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix.mul(
-                            RenderSystem.getModelViewStack(), new Matrix4f()));
-                    for (Section section : data.sections) {
-                        // only render chunks that intersect the view frustum
-                        if (intersection.testAab(section.minPos, section.maxPos)) {
-                            renderPass.setUniform("ChunkSection",
-                                chunkSectionInfos.get(layer)[section.sectionInfoIndex]);
-                            renderPass.drawIndexed(section.indexCount, 1, section.firstIndex, 0, 0);
-                        }
-                    }
+                    RenderSystem.bindDefaultUniforms(renderPass);
+                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(layer.pipeline(multiDraw)));
+                    renderPass.setUniform("Sampler2", this.lightMapView,
+                        RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+                    renderPass.setUniform("Sampler0",
+                        this.mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(),
+                        this.chunkLayerSampler);
+                    // TODO 1.21.6 maybe use drawMultipleIndexed
+                    renderPass.setVertexBuffer(0, buffer.getRight().slice());
+                    renderPass.setIndexBuffer(indexBuffer, autoStorageIndexBuffer.type());
+                    renderPass.drawIndexed(buffer.getLeft(), 1, 0, 0, 0);
                 }
-                renderPass.popDebugGroup();
             }
         }
     }
@@ -416,7 +367,7 @@ public class MenuWorldRenderer {
     }
 
     public void prepare() {
-        if (this.chunkSections == null && !this.building) {
+        if (this.vertexBuffers == null && !this.building) {
             VRSettings.LOGGER.info("Vivecraft: MenuWorlds: Building geometry...");
 
             // random offset to make the player fly
@@ -436,29 +387,21 @@ public class MenuWorldRenderer {
             }
 
             try {
-                this.chunkSections = new EnumMap<>(ChunkSectionLayer.class);
+                this.vertexBuffers = new HashMap<>();
                 this.bufferBuilders = new HashMap<>();
                 this.currentPositions = new HashMap<>();
+                for (ChunkSectionLayer layer : ChunkSectionLayer.values()) {
+                    this.vertexBuffers.put(layer, new LinkedList<>());
+                }
 
-                Vector3i start = new Vector3i(
-                    -this.blockAccess.getXSize() / 2,
-                    (int) -this.blockAccess.getGround(),
-                    -this.blockAccess.getZSize() / 2);
-
-                Vector3i end = new Vector3i(
-                    this.blockAccess.getXSize() / 2,
-                    this.blockAccess.getYSize() - (int) this.blockAccess.getGround(),
-                    this.blockAccess.getZSize() / 2);
-
-                for (int x = Math.floorDiv(start.x(), this.segmentSize.getX()) * this.segmentSize.getX();
-                     x < end.x(); x += this.segmentSize.getX()) {
-                    for (int y = Math.floorDiv(start.y(), this.segmentSize.getY()) * this.segmentSize.getY();
-                         y < end.y(); y += this.segmentSize.getY()) {
-                        for (int z = Math.floorDiv(start.z(), this.segmentSize.getZ()) * this.segmentSize.getZ();
-                             z < end.z(); z += this.segmentSize.getZ()) {
+                for (int x = -this.blockAccess.getXSize() / 2;
+                     x < this.blockAccess.getXSize() / 2; x += this.segmentSize.getX()) {
+                    for (int y = (int) -this.blockAccess.getGround(); y < this.blockAccess.getYSize() -
+                        (int) this.blockAccess.getGround(); y += this.segmentSize.getY()) {
+                        for (int z = -this.blockAccess.getZSize() / 2;
+                             z < this.blockAccess.getZSize() / 2; z += this.segmentSize.getZ()) {
                             BlockPos pos = new BlockPos(x, y, z);
-                            Map<ChunkSectionLayer, SectionBufferBuilder> bufferMap = new EnumMap<>(
-                                ChunkSectionLayer.class);
+                            Map<ChunkSectionLayer, BufferBuilder> bufferMap = new EnumMap<>(ChunkSectionLayer.class);
 
                             this.bufferBuilders.put(pos, bufferMap);
                             this.currentPositions.put(pos, pos.mutable());
@@ -481,10 +424,10 @@ public class MenuWorldRenderer {
         }
     }
 
-    private SectionBufferBuilder getOrBeginLayer(
-        Map<ChunkSectionLayer, SectionBufferBuilder> startedLayers, ChunkSectionLayer layer)
+    private BufferBuilder getOrBeginLayer(
+        Map<ChunkSectionLayer, BufferBuilder> startedLayers, ChunkSectionLayer layer)
     {
-        SectionBufferBuilder builder = startedLayers.get(layer);
+        BufferBuilder builder = startedLayers.get(layer);
         if (builder == null) {
 
             boolean wasSkipping = false;
@@ -494,8 +437,8 @@ public class MenuWorldRenderer {
             }
 
             // 32768 yields most efficient memory use for some reason
-            builder = new SectionBufferBuilder(new ByteBufferBuilder(32768),
-                PrimitiveTopology.QUADS, layer);
+            builder = new BufferBuilder(new ByteBufferBuilder(32768),
+                PrimitiveTopology.QUADS, DefaultVertexFormat.BLOCK);
 
             if (!wasSkipping && IrisHelper.isLoaded()) {
                 IrisHelper.setSkipBufferExtension(false);
@@ -559,6 +502,7 @@ public class MenuWorldRenderer {
         long realStartTime = ClientUtils.milliTime();
 
         try {
+            PoseStack thisPose = new PoseStack();
             int renderDistSquare = (this.renderDistance + 1) * (this.renderDistance + 1);
             ModelManager modelManager = this.mc.getModelManager();
             FluidRenderer fluidRenderer = new FluidRenderer(modelManager.getFluidStateModelSet());
@@ -568,14 +512,11 @@ public class MenuWorldRenderer {
             RandomSource randomSource = RandomSource.create();
 
             BlockQuadOutput quadOutput = (x, y, z, quad, instance) -> {
-                SectionBufferBuilder builder = this.getOrBeginLayer(this.bufferBuilders.get(offset),
+                BufferBuilder builder = this.getOrBeginLayer(this.bufferBuilders.get(offset),
                     quad.materialInfo().layer());
-                builder.addQuad(x, y, z, quad, instance);
+                builder.putBlockBakedQuad(x, y, z, quad, instance);
             };
-            FluidRenderer.Output fluidOutput = (layer, x, y, z, quad, color, brightness, lightCoords) -> {
-                SectionBufferBuilder builder = this.getOrBeginLayer(this.bufferBuilders.get(offset), layer);
-                builder.addFluidQuad(x, y, z, quad, color, brightness, lightCoords);
-            };
+            FluidRenderer.Output fluidOutput = layer -> this.getOrBeginLayer(this.bufferBuilders.get(offset), layer);
 
             int count = 0;
             while (
@@ -612,16 +553,17 @@ public class MenuWorldRenderer {
                                     this.addAnimatedSprite(quad.materialInfo().sprite());
                                 }
                             }
+                            thisPose.pushPose();
+                            thisPose.translate(pos.getX(), pos.getY(), pos.getZ());
                             blockRenderer.tesselateBlock(
                                 quadOutput,
-                                Math.floorMod(pos.getX(), this.segmentSize.getX()),
-                                Math.floorMod(pos.getY(), this.segmentSize.getX()),
-                                Math.floorMod(pos.getZ(), this.segmentSize.getX()),
+                                pos.getX(), pos.getY(), pos.getZ(),
                                 this.blockAccess, pos, state,
                                 modelManager.getBlockStateModelSet().get(state),
                                 state.getSeed(pos)
                             );
                             count++;
+                            thisPose.popPose();
                         }
                     }
                 }
@@ -682,141 +624,22 @@ public class MenuWorldRenderer {
         long totalMemory = 0;
         int count = 0;
         int total = this.bufferBuilders.values().stream().mapToInt(Map::size).sum();
-
-        // get needed size for uber buffers
-        EnumMap<ChunkSectionLayer, Integer> layerSizes = new EnumMap<>(ChunkSectionLayer.class);
-        EnumMap<ChunkSectionLayer, Integer> layerIndexCount = new EnumMap<>(ChunkSectionLayer.class);
-        EnumMap<ChunkSectionLayer, List<BufferData>> meshes = new EnumMap<>(ChunkSectionLayer.class);
-        int maxIndexSize = 0;
-        for (ChunkSectionLayer layer : ChunkSectionLayer.values()) {
-            int size = 0;
-            int indexCount = 0;
-            for (var section : (layer == ChunkSectionLayer.TRANSLUCENT ? entryList.reversed() : entryList)) {
-                if (section.getValue().containsKey(layer)) {
-                    SectionBufferBuilder builder = section.getValue().get(layer);
-                    MeshData mesh = builder.build();
-                    if (mesh != null) {
-                        List<BufferData> layerMeshes = meshes.getOrDefault(layer, new ArrayList<>());
-                        layerMeshes.add(new BufferData(section.getKey(), builder, mesh));
-                        meshes.put(layer, layerMeshes);
-                        size += mesh.vertexBufferSlice().size();
-                        indexCount += mesh.drawState().indexCount();
-                        maxIndexSize = Math.max(maxIndexSize, mesh.drawState().indexCount());
-                    } else {
-                        ((SectionBufferBuilderExtension) builder).vivecraft$freeBuffer();
-                    }
-
-                    totalMemory += ((SectionBufferBuilderExtension) builder).vivecraft$getBufferSize();
-                }
-            }
-            layerSizes.put(layer, size);
-            layerIndexCount.put(layer, indexCount);
-        }
-
-        // make sure the autoindex buffer is large enough
-        if (maxIndexSize != 0) {
-            RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).requestIndexCount(maxIndexSize);
-        }
-
-        // create uber buffers
-        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         try (ByteBufferBuilder builder = new ByteBufferBuilder(32768)) {
-            for (ChunkSectionLayer layer : ChunkSectionLayer.values()) {
-                int size = layerSizes.get(layer);
-                // only merge stuff that actually has data
-                if (size > 0) {
-                    // allocate uber buffer
-                    GpuBuffer uberVertex = RenderSystem.getDevice().createBuffer(() -> "Menuworld: Vertex " + layer,
-                        GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC,
-                        size);
-                    int vertexBufferOffset = 0;
-                    int indexBufferOffset = 0;
-                    int indexOffset = 0;
-
-                    // for translucents maybe?
-                    GpuBuffer uberIndex = null;
-                    IndexType indexType = null;
-                    // translucents need to be sorted, so they cannot use a sequential index bufffer
-                    if (layer == ChunkSectionLayer.TRANSLUCENT && layerIndexCount.get(layer) > 0) {
-                        // force INT index type, to not need to bother if some chunks use SHORTs and some INTs
-                        indexType = IndexType.INT;
-                        uberIndex = RenderSystem.getDevice().createBuffer(() -> "Menuworld: Index " + layer,
-                            GpuBuffer.USAGE_INDEX | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC,
-                            layerIndexCount.get(layer) * (long) indexType.bytes);
-                    }
-
-                    List<Section> sectionList = new ArrayList<>();
-                    List<DynamicGpuData.ChunkSectionInfo> chunkSectionInfos = new ArrayList<>();
-                    for (BufferData data : meshes.getOrDefault(layer, new ArrayList<>())) {
+            for (var entry : entryList) {
+                for (var layerBuffer : entry.getValue().entrySet()) {
+                    ChunkSectionLayer layer = layerBuffer.getKey();
+                    BufferBuilder bufferBuilder = layerBuffer.getValue();
+                    MeshData meshData = bufferBuilder.build();
+                    if (meshData != null) {
+                        if (layer == ChunkSectionLayer.TRANSLUCENT) {
+                            meshData.sortQuads(builder,
+                                VertexSorting.byDistance(0, Mth.frac(this.blockAccess.getGround()), 0));
+                        }
+                        uploadGeometry(layer, meshData);
                         count++;
-
-                        ByteBufferBuilder.Result sortedIndex = null;
-                        if (uberIndex != null) {
-                            // sort the vertices to the distance of the head
-                            // TODO maybe redo the sorting when walking in the room
-                            Vector3f position = MathUtils.subtractToVector3f(getEyePos(), new Vec3(data.pos));
-                            VertexSorting sort = VertexSorting.byDistance(position);
-                            MeshData.SortState sortState = data.mesh.sortQuads(builder, sort, layer);
-                            if (sortState != null) {
-                                sortedIndex = new MeshData.SortState(sortState.centroids(),
-                                    indexType).buildSortedIndexBuffer(builder, sort);
-                                encoder.writeToBuffer(uberIndex.slice(indexBufferOffset, sortedIndex.size()),
-                                    sortedIndex.byteBuffer());
-                            }
-                        }
-                        encoder.writeToBuffer(
-                            uberVertex.slice(vertexBufferOffset, data.mesh.vertexBufferSlice().size()),
-                            data.mesh.vertexBuffer());
-
-                        // taken from net.minecraft.client.renderer.LevelRenderer.extractSectionDrawGroups
-                        int formatSizeBytes = BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize();
-                        long faceCount = Long.divideUnsigned(data.mesh.drawState().indexCount(), 6L);
-                        long bakedFaceStartOffset = vertexBufferOffset + faceCount * layer.vertexBufferFaceSize();
-                        int vertexStartIndex = (int) Long.divideUnsigned(vertexBufferOffset, formatSizeBytes);
-                        int bakedFaceStartIndex = (int) Long.divideUnsigned(bakedFaceStartOffset, formatSizeBytes);
-                        int sectionInfoDataIndex = sectionList.size();
-
-                        Vector3fc minPos = new Vector3f(data.pos.getX(), data.pos.getY(), data.pos.getZ());
-                        Vector3fc maxPos = minPos.add(segmentSize.getX(), segmentSize.getY(), segmentSize.getZ(),
-                            new Vector3f());
-                        sectionList.add(
-                            new Section(minPos, maxPos,
-                                data.mesh.drawState().indexCount(), indexOffset, sectionInfoDataIndex));
-
-                        chunkSectionInfos.add(
-                            new DynamicGpuData.ChunkSectionInfo(data.pos.getX(), data.pos.getY(), data.pos.getZ(), 1.0F,
-                                vertexStartIndex, bakedFaceStartIndex));
-
-                        if (sortedIndex != null) {
-                            indexBufferOffset += sortedIndex.size();
-                            indexOffset += data.mesh.drawState().indexCount();
-                            sortedIndex.close();
-                        }
-                        vertexBufferOffset += data.mesh.vertexBufferSlice().size();
-                        // free data
-                        data.mesh.close();
-                        ((SectionBufferBuilderExtension) data.builder).vivecraft$freeBuffer();
                     }
-
-                    GpuBuffer indirectCommandBuffer = RenderSystem.getDevice()
-                        .createBuffer(() -> "Menuworld: Command " + layer,
-                            GpuBuffer.USAGE_INDIRECT_PARAMETERS | GpuBuffer.USAGE_MAP_WRITE,
-                            (long) RenderPass.INDIRECT_INDEXED_DRAW_SIZE * sectionList.size());
-                    try (GpuBufferSlice.MappedView view = indirectCommandBuffer.slice().map(false, true)) {
-                        // taken from net.minecraft.client.renderer.DynamicGpuData.IndexedDraw.write
-                        view.data().position(0);
-                        for (Section section : sectionList) {
-                            view.data().putInt(section.indexCount) // indexCount
-                                .putInt(1) // instanceCount
-                                .putInt(section.firstIndex) // firstIndex
-                                .putInt(0) // baseVertex
-                                .putInt(section.sectionInfoIndex); // baseInstance
-                        }
-                    }
-
-                    chunkSections.put(layer,
-                        new LayerRenderData(uberVertex, uberIndex, indexType, indirectCommandBuffer, sectionList,
-                            chunkSectionInfos));
+                    totalMemory += ((BufferBuilderExtension) bufferBuilder).vivecraft$getBufferSize();
+                    ((BufferBuilderExtension) bufferBuilder).vivecraft$freeBuffer();
                 }
             }
         }
@@ -838,14 +661,6 @@ public class MenuWorldRenderer {
             IrisHelper.setShadersActive(true);
         }
     }
-
-    private record BufferData(BlockPos pos, SectionBufferBuilder builder, MeshData mesh) {}
-
-    private record Section(Vector3fc minPos, Vector3fc maxPos, int indexCount, int firstIndex, int sectionInfoIndex) {}
-
-    private record LayerRenderData(GpuBuffer vertexBuffer, @Nullable GpuBuffer indexBuffer,
-                                   @Nullable IndexType indexType, GpuBuffer indirectCommandBuffer,
-                                   List<Section> sections, List<DynamicGpuData.ChunkSectionInfo> chunkSectionInfos) {}
 
     public boolean isOnBuilderThread() {
         return this.builderThreads.contains(Thread.currentThread());
@@ -869,14 +684,21 @@ public class MenuWorldRenderer {
         this.builderError = null;
     }
 
+    private void uploadGeometry(ChunkSectionLayer layer, MeshData meshData) {
+        try (meshData) {
+            this.vertexBuffers.get(layer).add(Pair.of(meshData.drawState().indexCount(), RenderSystem.getDevice()
+                .createBuffer(null, GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, meshData.vertexBuffer())));
+        }
+    }
+
     public void cancelBuilding() {
         this.building = false;
         this.builderFutures.forEach(CompletableFuture::join);
         this.builderFutures.clear();
         if (this.bufferBuilders != null) {
             this.bufferBuilders.values().stream().map(Map::values).forEach(buffers -> {
-                for (SectionBufferBuilder vertBuffer : buffers) {
-                    ((SectionBufferBuilderExtension) vertBuffer).vivecraft$freeBuffer();
+                for (BufferBuilder vertBuffer : buffers) {
+                    ((BufferBuilderExtension) vertBuffer).vivecraft$freeBuffer();
                 }
             });
             this.bufferBuilders = null;
@@ -886,17 +708,15 @@ public class MenuWorldRenderer {
 
     public void destroy() {
         cancelBuilding();
-        if (this.chunkSections != null) {
-            for (LayerRenderData data : this.chunkSections.values()) {
-                data.vertexBuffer.close();
-                if (data.indexBuffer != null) {
-                    data.indexBuffer.close();
-                }
-                if (data.indirectCommandBuffer != null) {
-                    data.indirectCommandBuffer.close();
+        if (this.vertexBuffers != null) {
+            for (List<Pair<Integer, GpuBuffer>> buffers : this.vertexBuffers.values()) {
+                for (Pair<Integer, GpuBuffer> buffer : buffers) {
+                    if (buffer.getRight() != null) {
+                        buffer.getRight().close();
+                    }
                 }
             }
-            this.chunkSections = null;
+            this.vertexBuffers = null;
         }
         this.animatedSprites = null;
         this.endFlashState = null;
@@ -912,6 +732,9 @@ public class MenuWorldRenderer {
         }
         if (this.skyVBO != null) {
             this.skyVBO.close();
+        }
+        if (this.sky2VBO != null) {
+            this.sky2VBO.close();
         }
         if (this.endSkyVBO != null) {
             this.endSkyVBO.close();
@@ -941,7 +764,6 @@ public class MenuWorldRenderer {
         this.lightMap.close();
         this.lightMapView.close();
         this.lightMapUbo.close();
-        this.skyOccluderUbo.close();
         this.globalSettingsUbo.close();
         this.ready = false;
     }
@@ -955,10 +777,10 @@ public class MenuWorldRenderer {
 
         if (this.areEyesInFluid(FluidTags.WATER)) {
             int i = 1; // this.isSpectator() ? 10 : 1;
-            this.waterVisionTime = Math.clamp(this.waterVisionTime + i, 0, 600);
+            this.waterVisionTime = Mth.clamp(this.waterVisionTime + i, 0, 600);
         } else if (this.waterVisionTime > 0) {
             this.areEyesInFluid(FluidTags.WATER);
-            this.waterVisionTime = Math.clamp(this.waterVisionTime - 10, 0, 600);
+            this.waterVisionTime = Mth.clamp(this.waterVisionTime - 10, 0, 600);
         }
         if (SodiumHelper.isLoaded() && this.animatedSprites != null) {
             for (TextureAtlasSprite sprite : this.animatedSprites) {
@@ -976,10 +798,8 @@ public class MenuWorldRenderer {
         this.biomeInterpolator.clear();
         this.environmentAttributes.invalidateTickCache();
         GaussianSampler.sample(this.getEyePos().scale(0.25),
-            (x, y, z, weight) -> {
-                Holder<Biome> biome = this.blockAccess.getBiomeManager().getNoiseBiome(x, y, z);
-                this.biomeInterpolator.accumulate(weight, biome.value().getAttributes());
-            });
+            (x, y, z) -> this.blockAccess.getBiomeManager().getNoiseBiomeAtQuart(x, y, z),
+            (weight, biome) -> this.biomeInterpolator.accumulate(weight, biome.value().getAttributes()));
     }
 
     public FakeBlockAccess getLevel() {
@@ -1021,7 +841,6 @@ public class MenuWorldRenderer {
         this.buildSunQuad();
         this.buildMoonPhases();
         this.buildSunriseFan();
-        this.endSkyTexture = this.mc.getTextureManager().getTexture(END_SKY_LOCATION);
     }
 
     public boolean isReady() {
@@ -1058,195 +877,190 @@ public class MenuWorldRenderer {
     // End VanillaFix support
 
     public void renderSky(Matrix4fStack poseStack, Vec3 position) {
-        try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-            .createRenderPass(() -> "Menuworld sky",
-                RenderPassLayouts.COLOR_ONLY,
-                this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty()))
-        {
-            if (this.blockAccess.dimensionType().skybox() == DimensionType.Skybox.END) {
-                this.renderEndSky(renderPass);
-                this.renderEndFlash(renderPass, poseStack);
-            } else if (this.blockAccess.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD) {
+        if (this.blockAccess.dimensionType().skybox() == DimensionType.Skybox.END) {
+            this.renderEndSky();
+            this.renderEndFlash(poseStack);
+        } else if (this.blockAccess.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD) {
 
-                Vector3fc skyColor = this.getSkyColor();
+            Vector3fc skyColor = this.getSkyColor();
 
-                if (OptifineHelper.isOptifineLoaded()) {
-                    skyColor = OptifineHelper.getCustomSkyColor(skyColor, this.blockAccess, position.x, position.y,
-                        position.z);
-                }
+            if (OptifineHelper.isOptifineLoaded()) {
+                skyColor = OptifineHelper.getCustomSkyColor(skyColor, this.blockAccess, position.x, position.y,
+                    position.z);
+            }
 
-                if (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSkyEnabled()) {
-                    GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
-                        .writeTransform(RenderSystem.getModelViewMatrixCopy(),
-                            new Vector4f(skyColor, 1F), new Vector3f(),
-                            new Matrix4f());
-                    renderPass.pushDebugGroup(() -> "sky");
-
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(
-                        RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.SKY_DISC)),
-                        renderPass.activeSubpass()));
+            if (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSkyEnabled()) {
+                GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
+                    .writeTransform(RenderSystem.getModelViewMatrixCopy(),
+                        new Vector4f(skyColor, 1F), new Vector3f(),
+                        new Matrix4f());
+                try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+                    .createRenderPass(() -> "Menuworld sky",
+                        this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
+                        this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
+                {
+                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.SKY));
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
                     renderPass.setVertexBuffer(0, this.skyVBO.slice());
                     renderPass.draw(10, 1, 0, 0);
-
-                    renderPass.popDebugGroup();
                 }
+            }
 
 
-                Vector4fc sunriseColor = null;
-                try {
-                    sunriseColor = this.getValue(EnvironmentAttributes.SUNRISE_SUNSET_COLOR,
-                        ClientUtils.getCurrentPartialTick()); // calcSunriseSunsetColors
-                } catch (Exception ignore) {}
+            Vector4fc sunriseColor = null;
+            try {
+                sunriseColor = this.getValue(EnvironmentAttributes.SUNRISE_SUNSET_COLOR,
+                    ClientUtils.getCurrentPartialTick()); // calcSunriseSunsetColors
+            } catch (Exception ignore) {}
 
-                if (sunriseColor != null && (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSunMoonEnabled()) &&
-                    sunriseColor.w() > 0.001F)
+            if (sunriseColor != null && (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSunMoonEnabled()) &&
+                sunriseColor.w() > 0.001F)
+            {
+                poseStack.pushMatrix();
+                poseStack.rotate(Axis.XP.rotationDegrees(90.0f));
+                poseStack.rotate(Axis.ZP.rotationDegrees(Mth.sin(this.getSunAngle()) < 0.0f ? 180.0f : 0.0f));
+                poseStack.rotate(Axis.ZP.rotationDegrees(90.0f));
+
+                poseStack.scale(1.0f, 1.0f, sunriseColor.w());
+                GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
+                    .writeTransform(new Matrix4f(poseStack),
+                        new Vector4f(sunriseColor), new Vector3f(), new Matrix4f());
+                try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+                    .createRenderPass(() -> "Sunrise sunset",
+                        this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
+                        this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
                 {
-                    poseStack.pushMatrix();
-                    poseStack.rotate(Axis.XP.rotationDegrees(90.0f));
-                    poseStack.rotate(Axis.ZP.rotationDegrees(Mth.sin(this.getSunAngle()) < 0.0f ? 180.0f : 0.0f));
-                    poseStack.rotate(Axis.ZP.rotationDegrees(90.0f));
-
-                    poseStack.scale(1.0f, 1.0f, sunriseColor.w());
-                    GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
-                        .writeTransform(new Matrix4f(poseStack),
-                            new Vector4f(sunriseColor), new Vector3f(), new Matrix4f());
-                    renderPass.pushDebugGroup(() -> "Sunrise Sunset");
-
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(
-                        RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.SUNRISE_SUNSET)),
-                        renderPass.activeSubpass()));
+                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.SUNRISE_SUNSET));
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
                     renderPass.setVertexBuffer(0, this.sunriseVBO.slice());
                     renderPass.draw(18, 1, 0, 0);
-
-                    renderPass.popDebugGroup();
-                    poseStack.popMatrix();
                 }
+                poseStack.popMatrix();
+            }
+            poseStack.pushMatrix();
+
+            float skyVisibility = 1.0F - getRainLevel();
+            poseStack.rotate(Axis.YP.rotationDegrees(-90.0f));
+
+            // if (OptifineHelper.isOptifineLoaded()) {
+            // needs a full Level
+            // CustomSky.renderSky(this.world, poseStack, ClientUtils.getCurrentPartialTick());
+            // }
+
+            TextureAtlas celestialsAtlas = this.mc.getAtlasManager().getAtlasOrThrow(AtlasIds.CELESTIALS);
+
+            if (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSunMoonEnabled()) {
                 poseStack.pushMatrix();
-
-                float skyVisibility = 1.0F - getRainLevel();
-                poseStack.rotate(Axis.YP.rotationDegrees(-90.0f));
-
-                // if (OptifineHelper.isOptifineLoaded()) {
-                // needs a full Level
-                // CustomSky.renderSky(this.world, poseStack, ClientUtils.getCurrentPartialTick());
-                // }
-
-                TextureAtlas celestialsAtlas = this.mc.getAtlasManager().getAtlasOrThrow(AtlasIds.CELESTIALS);
-
-                if (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSunMoonEnabled()) {
-                    poseStack.pushMatrix();
-                    poseStack.rotate(Axis.XP.rotation(this.getSunAngle()));
-                    poseStack.translate(0.0f, 100.0f, 0.0f);
-                    poseStack.scale(30.0f, 1.0f, 30.0f);
-                    GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
-                        .writeTransform(new Matrix4f(poseStack), new Vector4f(1.0f, 1.0f, 1.0f, skyVisibility),
-                            new Vector3f(), new Matrix4f());
-                    GpuBuffer gpuBuffer = this.quadIndices.getBuffer(6);
-                    renderPass.pushDebugGroup(() -> "Sun");
-
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(
-                        RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.CELESTIAL)),
-                        renderPass.activeSubpass()));
+                poseStack.rotate(Axis.XP.rotation(this.getSunAngle()));
+                poseStack.translate(0.0f, 100.0f, 0.0f);
+                poseStack.scale(30.0f, 1.0f, 30.0f);
+                GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
+                    .writeTransform(new Matrix4f(poseStack), new Vector4f(1.0f, 1.0f, 1.0f, skyVisibility),
+                        new Vector3f(), new Matrix4f());
+                GpuBuffer gpuBuffer = this.quadIndices.getBuffer(6);
+                try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+                    .createRenderPass(() -> "Sky sun",
+                        this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
+                        this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
+                {
+                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.CELESTIAL));
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-                    renderPass.setUniform("Sampler0", celestialsAtlas.getTexture().textureView(),
-                        celestialsAtlas.getTexture().sampler());
+                    renderPass.setUniform("Sampler0", celestialsAtlas.getTextureView(), celestialsAtlas.getSampler());
                     renderPass.setVertexBuffer(0, this.sunVBO.slice());
                     renderPass.setIndexBuffer(gpuBuffer, this.quadIndices.type());
                     renderPass.drawIndexed(6, 1, 0, 0, 0);
-
-                    renderPass.popDebugGroup();
-                    poseStack.popMatrix();
                 }
+                poseStack.popMatrix();
+            }
 
-                if (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSunMoonEnabled()) {
-                    int moonPhase = this.getMoonPhase() & 7;
-                    int startIndex = moonPhase * 4;
-                    poseStack.pushMatrix();
-                    poseStack.rotate(Axis.XP.rotation(
-                        getValue(EnvironmentAttributes.MOON_ANGLE, ClientUtils.getCurrentPartialTick()) *
-                            Mth.DEG_TO_RAD));
-                    poseStack.translate(0.0f, 100.0f, 0.0f);
-                    poseStack.scale(20.0f, 1.0f, 20.0f);
-                    GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
-                        .writeTransform(new Matrix4f(poseStack), new Vector4f(1.0f, 1.0f, 1.0f, skyVisibility),
-                            new Vector3f(), new Matrix4f());
-                    GpuBuffer gpuBuffer = this.quadIndices.getBuffer(6);
-                    renderPass.pushDebugGroup(() -> "Moon");
-
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(
-                        RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.CELESTIAL)),
-                        renderPass.activeSubpass()));
+            if (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSunMoonEnabled()) {
+                int moonPhase = this.getMoonPhase() & 7;
+                int startIndex = moonPhase * 4;
+                poseStack.pushMatrix();
+                poseStack.rotate(Axis.XP.rotation(
+                    getValue(EnvironmentAttributes.MOON_ANGLE, ClientUtils.getCurrentPartialTick()) * Mth.DEG_TO_RAD));
+                poseStack.translate(0.0f, 100.0f, 0.0f);
+                poseStack.scale(20.0f, 1.0f, 20.0f);
+                GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
+                    .writeTransform(new Matrix4f(poseStack), new Vector4f(1.0f, 1.0f, 1.0f, skyVisibility),
+                        new Vector3f(), new Matrix4f());
+                GpuBuffer gpuBuffer = this.quadIndices.getBuffer(6);
+                try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+                    .createRenderPass(() -> "Sky moon",
+                        this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
+                        this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
+                {
+                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.CELESTIAL));
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-                    renderPass.setUniform("Sampler0", celestialsAtlas.getTexture().textureView(),
-                        celestialsAtlas.getTexture().sampler());
+                    renderPass.setUniform("Sampler0", celestialsAtlas.getTextureView(), celestialsAtlas.getSampler());
                     renderPass.setVertexBuffer(0, this.moonVBO.slice());
                     renderPass.setIndexBuffer(gpuBuffer, this.quadIndices.type());
                     renderPass.drawIndexed(6, 1, startIndex, 0, 0);
-
-                    renderPass.popDebugGroup();
-                    poseStack.popMatrix();
                 }
+                poseStack.popMatrix();
+            }
 
-                float starBrightness = this.getStarBrightness() * skyVisibility;
+            float starBrightness = this.getStarBrightness() * skyVisibility;
 
-                if (starBrightness > 0.0F && (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isStarsEnabled()
-                ) /*&& !CustomSky.hasSkyLayers(this.world)*/)
+            if (starBrightness > 0.0F && (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isStarsEnabled()
+            ) /*&& !CustomSky.hasSkyLayers(this.world)*/)
+            {
+                poseStack.pushMatrix();
+                poseStack.rotate(Axis.XP.rotation(
+                    getValue(EnvironmentAttributes.STAR_ANGLE, ClientUtils.getCurrentPartialTick()) * Mth.DEG_TO_RAD));
+                GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
+                    .writeTransform(new Matrix4f(poseStack), new Vector4f(starBrightness), new Vector3f(),
+                        new Matrix4f());
+                GpuBuffer indexBuffer = this.quadIndices.getBuffer(this.starIndexCount);
+                try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+                    .createRenderPass(() -> "Menuworld Stars",
+                        this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
+                        this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
                 {
-                    poseStack.pushMatrix();
-                    poseStack.rotate(Axis.XP.rotation(
-                        getValue(EnvironmentAttributes.STAR_ANGLE, ClientUtils.getCurrentPartialTick()) *
-                            Mth.DEG_TO_RAD));
-                    GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
-                        .writeTransform(new Matrix4f(poseStack), new Vector4f(starBrightness), new Vector3f(),
-                            new Matrix4f());
-                    GpuBuffer indexBuffer = this.quadIndices.getBuffer(this.starIndexCount);
-                    renderPass.pushDebugGroup(() -> "Stars");
-
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(
-                        RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.STARS)),
-                        renderPass.activeSubpass()));
+                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.STARS));
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
                     renderPass.setVertexBuffer(0, this.starVBO.slice());
                     renderPass.setIndexBuffer(indexBuffer, this.quadIndices.type());
                     renderPass.drawIndexed(this.starIndexCount, 1, 0, 0, 0);
-
-                    renderPass.popDebugGroup();
-                    poseStack.popMatrix();
                 }
-
                 poseStack.popMatrix();
-                // RenderSystem.disableTexture();
+            }
 
-                if (this.hasSkyOccluder) {
-                    poseStack.pushMatrix();
-                    GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
-                        .writeTransform(new Matrix4f(poseStack), new Vector4f(this.fogRenderer.fogColor));
-                    renderPass.pushDebugGroup(() -> "Sky Occluder");
+            poseStack.popMatrix();
+            // RenderSystem.disableTexture();
 
-                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(
-                        RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.SKY_OCCLUDER)),
-                        renderPass.activeSubpass()));
+            double horizonDistance = position.y - this.blockAccess.getHorizon();
+
+            if (horizonDistance < 0.0D) {
+                poseStack.pushMatrix();
+                poseStack.translate(0.0f, 12.0f, 0.0f);
+                GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
+                    .writeTransform(new Matrix4f(poseStack), new Vector4f(0F, 0F, 0F, 1F), new Vector3f(),
+                        new Matrix4f());
+                try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+                    .createRenderPass(() -> "Menuworld Dark Kky",
+                        this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
+                        this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
+                {
+                    renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.SKY));
                     RenderSystem.bindDefaultUniforms(renderPass);
                     renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-                    renderPass.setUniform("SkyOccluderInfo", this.skyOccluderUbo.currentBuffer());
-                    renderPass.draw(3, 1, 0, 0);
-
-                    renderPass.popDebugGroup();
-                    poseStack.popMatrix();
+                    renderPass.setVertexBuffer(0, this.sky2VBO.slice());
+                    renderPass.draw(10, 1, 0, 0);
                 }
+                poseStack.popMatrix();
             }
         }
     }
 
-    private void renderEndSky(RenderPass renderPass) {
+    private void renderEndSky() {
         if (!OptifineHelper.isOptifineLoaded() || OptifineHelper.isSkyEnabled()) {
+            AbstractTexture endSkyTexture = this.mc.getTextureManager().getTexture(END_SKY_LOCATION);
 
             RenderSystem.AutoStorageIndexBuffer autoStorageIndexBuffer = RenderSystem.getSequentialBuffer(
                 PrimitiveTopology.QUADS);
@@ -1256,23 +1070,23 @@ public class MenuWorldRenderer {
                 .writeTransform(RenderSystem.getModelViewMatrixCopy(), new Vector4f(1F), new Vector3f(),
                     new Matrix4f());
 
-            renderPass.pushDebugGroup(() -> "End Sky");
-
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(
-                RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.END_SKY)),
-                renderPass.activeSubpass()));
-            RenderSystem.bindDefaultUniforms(renderPass);
-            renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-            renderPass.setUniform("Sampler0", this.endSkyTexture.textureView(), this.endSkyTexture.sampler());
-            renderPass.setVertexBuffer(0, this.endSkyVBO.slice());
-            renderPass.setIndexBuffer(indexBuffer, autoStorageIndexBuffer.type());
-            renderPass.drawIndexed(36, 1, 0, 0, 0);
-
-            renderPass.popDebugGroup();
+            try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+                .createRenderPass(() -> "Menuworld Endsky",
+                    this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
+                    this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty()))
+            {
+                renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.END_SKY));
+                RenderSystem.bindDefaultUniforms(renderPass);
+                renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
+                renderPass.setUniform("Sampler0", endSkyTexture.getTextureView(), endSkyTexture.getSampler());
+                renderPass.setVertexBuffer(0, this.endSkyVBO.slice());
+                renderPass.setIndexBuffer(indexBuffer, autoStorageIndexBuffer.type());
+                renderPass.drawIndexed(36, 1, 0, 0, 0);
+            }
         }
     }
 
-    private void renderEndFlash(RenderPass renderPass, Matrix4fStack poseStack) {
+    private void renderEndFlash(Matrix4fStack poseStack) {
         if (this.endFlashState == null || this.endFlashState.getIntensity(1F) < 0.0001) return;
 
         TextureAtlas celestialsAtlas = this.mc.getAtlasManager().getAtlasOrThrow(AtlasIds.CELESTIALS);
@@ -1285,20 +1099,19 @@ public class MenuWorldRenderer {
             .writeTransform(new Matrix4f(poseStack), new Vector4f(this.endFlashState.getIntensity(1F)), new Vector3f(),
                 new Matrix4f());
         GpuBuffer gpuBuffer = this.quadIndices.getBuffer(6);
-        renderPass.pushDebugGroup(() -> "End Flash");
-
-        renderPass.setPipeline(RenderSystem.getCompiledPipeline(
-            RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.CELESTIAL)),
-            renderPass.activeSubpass()));
-        RenderSystem.bindDefaultUniforms(renderPass);
-        renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
-        renderPass.setUniform("Sampler0", celestialsAtlas.getTexture().textureView(),
-            celestialsAtlas.getTexture().sampler());
-        renderPass.setVertexBuffer(0, this.endFlashVBO.slice());
-        renderPass.setIndexBuffer(gpuBuffer, this.quadIndices.type());
-        renderPass.drawIndexed(6, 1, 0, 0, 0);
-
-        renderPass.popDebugGroup();
+        try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+            .createRenderPass(() -> "End flash",
+                this.mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
+                this.mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty());)
+        {
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.CELESTIAL));
+            RenderSystem.bindDefaultUniforms(renderPass);
+            renderPass.setUniform("DynamicTransforms", gpuBufferSlice);
+            renderPass.setUniform("Sampler0", celestialsAtlas.getTextureView(), celestialsAtlas.getSampler());
+            renderPass.setVertexBuffer(0, this.endFlashVBO.slice());
+            renderPass.setIndexBuffer(gpuBuffer, this.quadIndices.type());
+            renderPass.drawIndexed(6, 1, 0, 0, 0);
+        }
         poseStack.popMatrix();
     }
 
@@ -1313,7 +1126,6 @@ public class MenuWorldRenderer {
                 new Vec3(x, y, z), this.ticks, this.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
             try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                 () -> "Menuworld: Clouds",
-                RenderPassLayouts.COLOR_DEPTH,
                 this.mc.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
                 this.mc.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
             {
@@ -1464,18 +1276,15 @@ public class MenuWorldRenderer {
             .writeTransform(RenderSystem.getModelViewMatrixCopy());
 
         TextureManager textureManager = Minecraft.getInstance().getTextureManager();
-        TextureHandle rainTexture = textureManager.getTexture(RAIN_LOCATION);
-        TextureHandle snowTexture = textureManager.getTexture(SNOW_LOCATION);
+        AbstractTexture rainTexture = textureManager.getTexture(RAIN_LOCATION);
+        AbstractTexture snowTexture = textureManager.getTexture(SNOW_LOCATION);
 
         try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
             .createRenderPass(() -> "Menuworld Weather Effect",
-                RenderPassLayouts.COLOR_DEPTH,
                 this.mc.gameRenderer.mainRenderTarget.getColorTextureView(), Optional.empty(),
                 this.mc.gameRenderer.mainRenderTarget.getDepthTextureView(), OptionalDouble.empty()))
         {
-            renderPass.setPipeline(
-                RenderSystem.getCompiledPipeline(RenderPipelines.particle(new RenderPipelines.ParticleParameters(
-                    ParticleRenderPipelineVariant.WEATHER, null)), renderPass.activeSubpass()));
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.WEATHER));
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("DynamicTransforms", dynamicTransforms);
             renderPass.setUniform("Sampler2", this.lightMapView,
@@ -1484,11 +1293,11 @@ public class MenuWorldRenderer {
             renderPass.setVertexBuffer(0, this.weatherBuffer.slice());
 
             // render rain
-            renderPass.setUniform("Sampler0", rainTexture.textureView(), rainTexture.sampler());
+            renderPass.setUniform("Sampler0", rainTexture.getTextureView(), rainTexture.getSampler());
             renderPass.drawIndexed(rainSegments.size() * 6, 1, 0, 0, 0);
 
             // render snow
-            renderPass.setUniform("Sampler0", snowTexture.textureView(), snowTexture.sampler());
+            renderPass.setUniform("Sampler0", snowTexture.getTextureView(), snowTexture.getSampler());
             renderPass.drawIndexed(snowSegments.size() * 6, 1, rainSegments.size() * 6, 0, 0);
         }
     }
@@ -1558,6 +1367,9 @@ public class MenuWorldRenderer {
         if (this.skyVBO != null) {
             this.skyVBO.close();
         }
+        if (this.sky2VBO != null) {
+            this.sky2VBO.close();
+        }
         try (ByteBufferBuilder byteBufferBuilder = new ByteBufferBuilder(
             10 * DefaultVertexFormat.POSITION.getVertexSize()))
         {
@@ -1567,6 +1379,15 @@ public class MenuWorldRenderer {
             try (MeshData meshData = bufferBuilder.buildOrThrow()) {
                 this.skyVBO = RenderSystem.getDevice()
                     .createBuffer(() -> "Top sky vertex buffer", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST,
+                        meshData.vertexBuffer());
+            }
+
+            bufferBuilder = new BufferBuilder(byteBufferBuilder, PrimitiveTopology.TRIANGLE_FAN,
+                DefaultVertexFormat.POSITION);
+            buildSkyDisc(bufferBuilder, -16.0f);
+            try (MeshData meshData = bufferBuilder.buildOrThrow()) {
+                this.sky2VBO = RenderSystem.getDevice()
+                    .createBuffer(() -> "Bottom sky vertex buffer", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST,
                         meshData.vertexBuffer());
             }
         }
@@ -1826,11 +1647,9 @@ public class MenuWorldRenderer {
             }
 
             try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-                .createRenderPass(() -> "Menuworld Lightmap", RenderPassLayouts.COLOR_ONLY,
-                    this.lightMapView, Optional.empty()))
+                .createRenderPass(() -> "Menuworld Lightmap", this.lightMapView, Optional.empty()))
             {
-                renderPass.setPipeline(
-                    RenderSystem.getCompiledPipeline(RenderPipelines.LIGHTMAP, renderPass.activeSubpass()));
+                renderPass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.LIGHTMAP));
                 RenderSystem.bindDefaultUniforms(renderPass);
                 renderPass.setUniform("LightmapInfo", this.lightMapUbo.currentBuffer());
                 renderPass.draw(3, 1, 0, 0);
@@ -1857,38 +1676,6 @@ public class MenuWorldRenderer {
         RenderSystem.setGlobalSettingsUniform(this.globalSettingsUbo);
     }
 
-    public void updateSkyOccluder() {
-        this.hasSkyOccluder = getValue(EnvironmentAttributes.HAS_SKY_OCCLUDER, ClientUtils.getCurrentPartialTick());
-        float occluderStartAngle = 0F;
-        float occluderEndAngle = 0F;
-        if (this.hasSkyOccluder) {
-            if (this.getEyePos().y < this.blockAccess.getMinY()) {
-                occluderStartAngle = 15.0F;
-                occluderEndAngle = 10.0F;
-            } else if (this.fogRenderer.getEyeFogType() == FogType.WATER) {
-                occluderStartAngle = 40.0F;
-                occluderEndAngle = 20.0F;
-            } else {
-                occluderStartAngle = -1.0F;
-                occluderEndAngle = -8.0F;
-            }
-        }
-        if (this.blockAccess.dimensionType().skybox() == DimensionType.Skybox.OVERWORLD && this.hasSkyOccluder) {
-            if (this.lastOccluderStartAngle != occluderStartAngle ||
-                this.lastOccluderEndAngle != occluderEndAngle)
-            {
-                this.skyOccluderUbo.rotate();
-                try (GpuBufferSlice.MappedView view = this.skyOccluderUbo.currentBuffer().map(false, true)) {
-                    Std140Builder.intoBuffer(view.data()).putFloat(occluderStartAngle)
-                        .putFloat(occluderEndAngle);
-                }
-
-                this.lastOccluderEndAngle = occluderEndAngle;
-                this.lastOccluderStartAngle = occluderStartAngle;
-            }
-        }
-    }
-
     private float notGamma(float f) {
         float g = 1.0f - f;
         return 1.0f - g * g * g * g;
@@ -1901,9 +1688,9 @@ public class MenuWorldRenderer {
             if ((float) this.waterVisionTime >= 600.0F) {
                 return 1.0F;
             } else {
-                float f2 = Math.clamp((float) this.waterVisionTime / 100.0F, 0.0F, 1.0F);
+                float f2 = Mth.clamp((float) this.waterVisionTime / 100.0F, 0.0F, 1.0F);
                 float f3 = (float) this.waterVisionTime < 100.0F ? 0.0F :
-                    Math.clamp(((float) this.waterVisionTime - 100.0F) / 500.0F, 0.0F, 1.0F);
+                    Mth.clamp(((float) this.waterVisionTime - 100.0F) / 500.0F, 0.0F, 1.0F);
                 return f2 * 0.6F + f3 * 0.39999998F;
             }
         }
@@ -1929,9 +1716,9 @@ public class MenuWorldRenderer {
         // Apparently fluid tags are server side, so we have to hard-code this shit.
         // Thanks Mojang.
         if (tag == FluidTags.WATER) {
-            return fluid == Fluids.WATER;
+            return fluid == Fluids.WATER || fluid == Fluids.FLOWING_WATER;
         } else if (tag == FluidTags.LAVA) {
-            return fluid == Fluids.LAVA;
+            return fluid == Fluids.LAVA || fluid == Fluids.FLOWING_LAVA;
         }
         return false;
     }
@@ -2194,7 +1981,7 @@ public class MenuWorldRenderer {
             int j1 = this.previousBiomeFog >> 16 & 255;
             int k1 = this.previousBiomeFog >> 8 & 255;
             int l1 = this.previousBiomeFog & 255;
-            float f = Math.clamp((float) (currentTime - this.biomeChangedTime) / 5000.0F, 0.0F, 1.0F);
+            float f = Mth.clamp((float) (currentTime - this.biomeChangedTime) / 5000.0F, 0.0F, 1.0F);
 
             float f1 = Mth.lerp(f, j1, k);
             float f2 = Mth.lerp(f, k1, l);
@@ -2235,7 +2022,7 @@ public class MenuWorldRenderer {
                 // rain
                 BlockPos center = BlockPos.containing(0, 0, 0);
                 Biome biome = this.menuWorldRenderer.blockAccess.getBiome(center).value();
-                float lightAmount = Math.clamp(
+                float lightAmount = Mth.clamp(
                     (this.menuWorldRenderer.blockAccess.getBrightness(LightLayer.SKY, center) - 8.0f
                     ) / 7.0f, 0.0f, 1.0f);
                 float fog = this.menuWorldRenderer.rainLevel * lightAmount * (biome.hasPrecipitation() ? 1.0f : 0.5f);
@@ -2253,7 +2040,7 @@ public class MenuWorldRenderer {
                 fogData.cloudEnd = fogData.environmentalEnd;
             }
 
-            float h = Math.clamp(this.menuWorldRenderer.renderDistance / 10.0f, 4.0f, 64.0f);
+            float h = Mth.clamp(this.menuWorldRenderer.renderDistance / 10.0f, 4.0f, 64.0f);
             fogData.renderDistanceStart = this.menuWorldRenderer.renderDistance - h;
             fogData.renderDistanceEnd = this.menuWorldRenderer.renderDistance;
 
@@ -2306,9 +2093,9 @@ public class MenuWorldRenderer {
         public boolean is(TagKey<Fluid> tagIn) {
             // Yeah I know this is super dirty, blame Mojang for making FluidTags server-side
             if (tagIn == FluidTags.WATER) {
-                return this.getType() == Fluids.WATER;
+                return this.getType() == Fluids.WATER || this.getType() == Fluids.FLOWING_WATER;
             } else if (tagIn == FluidTags.LAVA) {
-                return this.getType() == Fluids.LAVA;
+                return this.getType() == Fluids.LAVA || this.getType() == Fluids.FLOWING_LAVA;
             }
             return this.fluidState.is(tagIn);
         }

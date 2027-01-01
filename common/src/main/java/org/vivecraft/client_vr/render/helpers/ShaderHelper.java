@@ -1,16 +1,19 @@
 package org.vivecraft.client_vr.render.helpers;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.resources.language.I18n;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
@@ -79,11 +82,10 @@ public class ShaderHelper {
         GpuBuffer indexGpuBuffer = indexBuffer.getBuffer(6);
 
         try (com.mojang.renderpearl.api.commands.RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-            .createRenderPass(name, RenderPassLayouts.COLOR_ONLY,
-                target != null ? target : MC.gameRenderer.mainRenderTarget().getColorTextureView(),
+            .createRenderPass(name, target != null ? target : MC.gameRenderer.mainRenderTarget().getColorTextureView(),
                 Optional.empty()))
         {
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(instance, renderPass.activeSubpass()));
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(instance));
             renderPass.setVertexBuffer(0, quad.slice());
             uniformSetter.accept(renderPass);
 
@@ -566,15 +568,13 @@ public class ShaderHelper {
         IndexType indexType = autoStorageIndexBuffer.type();
 
         try (com.mojang.renderpearl.api.commands.RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-            .createRenderPass(() -> "Vive Blit", RenderPassLayouts.COLOR_ONLY,
-                MC.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty()))
+            .createRenderPass(() -> "Vive Blit", MC.gameRenderer.mainRenderTarget().getColorTextureView(),
+                Optional.empty()))
         {
             if (blend) {
-                renderPass.setPipeline(
-                    RenderSystem.getCompiledPipeline(VRShaders.BLIT_VR_BLEND_PIPELINE, renderPass.activeSubpass()));
+                renderPass.setPipeline(RenderSystem.getCompiledPipeline(VRShaders.BLIT_VR_BLEND_PIPELINE));
             } else {
-                renderPass.setPipeline(
-                    RenderSystem.getCompiledPipeline(VRShaders.BLIT_VR_PIPELINE, renderPass.activeSubpass()));
+                renderPass.setPipeline(RenderSystem.getCompiledPipeline(VRShaders.BLIT_VR_PIPELINE));
             }
             renderPass.setVertexBuffer(0, VRShaders.BLIT_QUAD_BUFFER.slice());
 

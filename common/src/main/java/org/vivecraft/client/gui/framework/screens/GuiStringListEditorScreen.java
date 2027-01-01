@@ -62,14 +62,16 @@ public class GuiStringListEditorScreen extends GuiListEditorScreen<String> {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
+        public void extractContent(
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick)
+        {
             this.editBox.setX(this.getContentX());
             this.editBox.setY(this.getY());
             this.editBox.setWidth(this.getContentWidth() - 20);
-            this.editBox.extractRenderState(graphics);
+            this.editBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
             this.deleteButton.setX(this.getContentRight() - 20);
             this.deleteButton.setY(this.getY());
-            this.deleteButton.extractRenderState(graphics);
+            this.deleteButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
         }
 
         @Override

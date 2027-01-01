@@ -86,7 +86,7 @@ public class FBTCalibrationScreen extends Screen {
         ClientDataHolderVR.getInstance().vrSettings.unlabeledTrackersUsed = this.usingUnlabeledTrackers;
         ClientDataHolderVR.getInstance().vrSettings.saveOptions();
         this.cancelButton.setMessage(Component.translatable("gui.cancel"));
-        this.resetButton.setVisible(false);
+        this.resetButton.visible = false;
     }
 
     public boolean isCalibrated() {
@@ -101,17 +101,17 @@ public class FBTCalibrationScreen extends Screen {
         this.unlabeledTrackersWarningText = new MultilineComponent(this.width / 2,
             this.calibrationText.getY() + this.calibrationText.getHeight(), 400,
             Component.translatable("vivecraft.messages.fbtcalibration.unlabeledTrackers"), true, this.font);
-        this.unlabeledTrackersWarningText.setVisible(this.usingUnlabeledTrackers);
+        this.unlabeledTrackersWarningText.visible = this.usingUnlabeledTrackers;
 
         this.unlabeledTrackersConfirmationText = new MultilineComponent(this.width / 2, 30, 400,
             Component.translatable("vivecraft.messages.fbtcalibration.unlabeledTrackersConfirm"), true, this.font);
-        this.unlabeledTrackersConfirmationText.setVisible(false);
+        this.unlabeledTrackersConfirmationText.visible = false;
 
         this.resetButton = Button.builder(Component.translatable("controls.reset"), p -> reset())
             .pos(this.width / 2 - 75, this.height - 54)
             .width(150)
             .build();
-        this.resetButton.setVisible(this.calibrated);
+        this.resetButton.visible = this.calibrated;
 
         this.cancelButton = Button.builder(Component.translatable(this.calibrated ? "vivecraft.gui.ok" : "gui.cancel"),
                 p -> this.minecraft.gui.setScreen(this.parent))
@@ -150,12 +150,12 @@ public class FBTCalibrationScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
-        this.calibrationText.setVisible(!this.calibrated);
-        this.unlabeledTrackersWarningText.setVisible(!this.calibrated && this.usingUnlabeledTrackers);
-        this.unlabeledTrackersConfirmationText.setVisible(this.calibrated && this.usingUnlabeledTrackers);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        this.calibrationText.visible = !this.calibrated;
+        this.unlabeledTrackersWarningText.visible = !this.calibrated && this.usingUnlabeledTrackers;
+        this.unlabeledTrackersConfirmationText.visible = this.calibrated && this.usingUnlabeledTrackers;
 
-        super.extractRenderState(graphics);
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         if (!this.calibrated || !this.usingUnlabeledTrackers) {
             // arm overlay
@@ -245,7 +245,7 @@ public class FBTCalibrationScreen extends Screen {
                         this.minecraft.gui.setScreen(this.parent);
                     } else {
                         this.cancelButton.setMessage(Component.translatable("vivecraft.gui.ok"));
-                        this.resetButton.setVisible(true);
+                        this.resetButton.visible = true;
                     }
                 }
             }

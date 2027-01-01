@@ -23,7 +23,7 @@ public class ColorPicker extends AbstractWidget {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         // black background
         graphics.fill(this.getX(), this.getY(), this.getX() + this.width, this.getY() + this.height,
             0xFF000000);

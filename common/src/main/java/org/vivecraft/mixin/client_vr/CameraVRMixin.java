@@ -105,7 +105,7 @@ public abstract class CameraVRMixin implements CameraExtension {
     @Shadow
     private boolean detached;
 
-    @ModifyExpressionValue(method = {"update", "createCullFrustum"}, at = @At(value = "CONSTANT", args = "floatValue=0.05F"))
+    @ModifyExpressionValue(method = {"update", "createProjectionMatrixForCulling"}, at = @At(value = "CONSTANT", args = "floatValue=0.05F"))
     private float vivecraft$shorterNear(float original) {
         return RenderPassType.isVanilla() ? original : vivecraft$MIN_CLIP_DISTANCE;
     }
@@ -163,7 +163,7 @@ public abstract class CameraVRMixin implements CameraExtension {
         }
     }
 
-    @WrapOperation(method = "createCullFrustum", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;perspective(FFFFZ)Lorg/joml/Matrix4f;"))
+    @WrapOperation(method = "createProjectionMatrixForCulling", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;perspective(FFFFZ)Lorg/joml/Matrix4f;"))
     private Matrix4f vivecraft$vrCullingProjection(
         Matrix4f instance, float fovy, float aspect, float zNear, float zFar, boolean zZeroToOne,
         Operation<Matrix4f> original)

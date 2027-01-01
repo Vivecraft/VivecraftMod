@@ -108,12 +108,12 @@ public class MultiPassTextureTarget extends TextureTarget {
     }
 
     @Override
-    public void blitAndBlendToTexture(GpuTextureView output) {
+    public void blitAndBlendToTexture(GpuTextureView output, GpuTextureView outputDepth) {
         if (this.vrTargets == null) {
-            super.blitAndBlendToTexture(output);
+            super.blitAndBlendToTexture(output, outputDepth);
             return;
         }
-        callOnTarget(r -> r.blitAndBlendToTexture(output));
+        callOnTarget(r -> r.blitAndBlendToTexture(output, outputDepth));
     }
 
     @Override

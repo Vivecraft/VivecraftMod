@@ -12,7 +12,6 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
@@ -280,7 +279,9 @@ public class SettingsList extends ContainerObjectSelectionList<SettingsList.Base
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
+        public void extractContent(
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick)
+        {
             graphics.text(Minecraft.getInstance().font, this.getMessage(),
                 Minecraft.getInstance().gui.screen().width / 2 - this.width / 2,
                 this.getContentBottom() - Minecraft.getInstance().font.lineHeight - 1, 0xFFFFFFFF);
@@ -301,7 +302,7 @@ public class SettingsList extends ContainerObjectSelectionList<SettingsList.Base
         public List<? extends NarratableEntry> narratables() {
             return ImmutableList.of(new NarratableEntry() {
                 @Override
-                public NarratableEntry.NarrationPriority narrationPriority(NarrationTrigger narrationTrigger) {
+                public NarratableEntry.NarrationPriority narrationPriority() {
                     return NarratableEntry.NarrationPriority.HOVERED;
                 }
 
@@ -327,18 +328,20 @@ public class SettingsList extends ContainerObjectSelectionList<SettingsList.Base
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
-            super.extractContent(graphics, hovering);
+        public void extractContent(
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick)
+        {
+            super.extractContent(graphics, mouseX, mouseY, hovering, partialTick);
             this.mainWidget.setX(this.getContentX());
             this.mainWidget.setY(this.getContentY());
             this.mainWidget.setWidth(this.optionalWidget == null ? this.getContentWidth() :
                 this.getContentWidth() - 10 - this.optionalWidget.getWidth());
-            this.mainWidget.extractRenderState(graphics);
+            this.mainWidget.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
             if (this.optionalWidget != null) {
                 this.optionalWidget.setX(this.getContentRight() - this.optionalWidget.getWidth());
                 this.optionalWidget.setY(this.getContentY());
-                this.optionalWidget.extractRenderState(graphics);
+                this.optionalWidget.extractRenderState(graphics, mouseX, mouseY, partialTick);
             }
         }
 
@@ -417,12 +420,14 @@ public class SettingsList extends ContainerObjectSelectionList<SettingsList.Base
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
-            super.extractContent(graphics, hovering);
+        public void extractContent(
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick)
+        {
+            super.extractContent(graphics, mouseX, mouseY, hovering, partialTick);
             this.resetButton.setX(this.getContentRight() - 20);
             this.resetButton.setY(this.getContentY());
             this.resetButton.active = this.isActive() && this.valueWidget.active && this.canReset.getAsBoolean();
-            this.resetButton.extractRenderState(graphics);
+            this.resetButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
         }
 
         @Override
@@ -485,8 +490,10 @@ public class SettingsList extends ContainerObjectSelectionList<SettingsList.Base
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
-            super.extractContent(graphics, hovering);
+        public void extractContent(
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick)
+        {
+            super.extractContent(graphics, mouseX, mouseY, hovering, partialTick);
 
             int textWidth = Minecraft.getInstance().font.width(this.getMessage());
             int textY = this.getY() + this.getHeight() / 2 - Minecraft.getInstance().font.lineHeight / 2 + 2;
@@ -502,7 +509,7 @@ public class SettingsList extends ContainerObjectSelectionList<SettingsList.Base
             this.valueWidget.setX(this.getContentRight() - VALUE_BUTTON_WIDTH);
             this.valueWidget.setY(this.getContentY());
             this.valueWidget.active = this.widgetActive.getAsBoolean() && this.isActive();
-            this.valueWidget.extractRenderState(graphics);
+            this.valueWidget.extractRenderState(graphics, mouseX, mouseY, partialTick);
         }
 
         @Override
@@ -537,7 +544,9 @@ public class SettingsList extends ContainerObjectSelectionList<SettingsList.Base
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
+        public void extractContent(
+            GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick)
+        {
             if (this.isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard() ||
                 hovering && Minecraft.getInstance().getLastInputType().isMouse())
             {

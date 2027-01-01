@@ -1,14 +1,14 @@
 package org.vivecraft.mixin.client.blaze3d;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.SectionBufferBuilder;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import org.vivecraft.client.extensions.SectionBufferBuilderExtension;
+import org.vivecraft.client.extensions.BufferBuilderExtension;
 
-@Mixin(SectionBufferBuilder.class)
-public class SectionBufferBuilderMixin implements SectionBufferBuilderExtension {
+@Mixin(BufferBuilder.class)
+public class BufferBuilderMixin implements BufferBuilderExtension {
     @Final
     @Shadow
     private ByteBufferBuilder buffer;

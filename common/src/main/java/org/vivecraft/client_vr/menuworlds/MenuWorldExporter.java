@@ -94,7 +94,7 @@ public class MenuWorldExporter {
                     if (x % 4 == 0 && y % 4 == 0 && z % 4 == 0) {
                         int indexBiome = ((yl / 4) * (zSize / 4) + (zl / 4)) * (xSize / 4) + (xl / 4);
                         // getNoiseBiome expects pre-divided coordinates
-                        biomemap[indexBiome] = biomeMapper.getId(level.getBiome(x / 4, y / 4, z / 4).value());
+                        biomemap[indexBiome] = biomeMapper.getId(level.getNoiseBiome(x / 4, y / 4, z / 4).value());
                     }
                 }
             }
@@ -122,8 +122,7 @@ public class MenuWorldExporter {
         if (level instanceof ServerLevel) {
             dos.writeLong(((ServerLevel) level).getSeed());
         } else {
-            // the client doesn't get any kins of seed anymore since 26.4
-            dos.writeLong(0); // not really correct :/
+            dos.writeLong(level.getBiomeManager().biomeZoomSeed); // not really correct :/
         }
 
         dos.writeInt(SharedConstants.getCurrentVersion().dataVersion().version());
@@ -347,7 +346,6 @@ public class MenuWorldExporter {
                 attributes.set(EnvironmentAttributes.SKY_COLOR,
                     ARGB.vector3fFromRGB24(OverworldBiomes.calculateSkyColor(0.8f)));
                 attributes.set(EnvironmentAttributes.AMBIENT_LIGHT_COLOR, ARGB.vector3fFromRGB24(-16119286));
-                attributes.set(EnvironmentAttributes.HAS_SKY_OCCLUDER, true);
                 timeline = timelines != null ?
                     HolderSet.direct(timelines.getOrThrow(Timelines.OVERWORLD_DAY),
                         timelines.getOrThrow(Timelines.MOON)) :

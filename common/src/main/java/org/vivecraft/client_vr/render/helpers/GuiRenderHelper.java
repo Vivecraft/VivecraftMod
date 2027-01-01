@@ -20,7 +20,7 @@ public class GuiRenderHelper {
     public static void renderScreen(Screen screen) {
         GuiGraphicsExtractor graphics = getGuiGraphics();
         Profiler.get().push("extract");
-        screen.extractRenderState(graphics);
+        screen.extractRenderState(graphics, 0, 0, Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks());
         Profiler.get().pop();
         finish();
     }

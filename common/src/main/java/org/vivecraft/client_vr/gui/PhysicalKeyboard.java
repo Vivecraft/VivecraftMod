@@ -491,7 +491,7 @@ public class PhysicalKeyboard {
         public final void press(ControllerType controller, boolean isRepeat) {
             if (!isRepeat) {
                 PhysicalKeyboard.this.mc.getSoundManager()
-                    .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+                    .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             }
 
             MCVR.get().triggerHapticPulse(controller, isRepeat ? 300 : 600);

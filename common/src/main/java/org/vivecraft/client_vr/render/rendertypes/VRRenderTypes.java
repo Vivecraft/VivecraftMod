@@ -1,13 +1,10 @@
 package org.vivecraft.client_vr.render.rendertypes;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.renderer.blockentity.AbstractEndPortalRenderer;
 import net.minecraft.client.renderer.fog.FogRenderer;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
-import net.minecraft.client.renderer.pipeline.variant.TextRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -26,10 +23,10 @@ public class VRRenderTypes {
         (gpuTexture, depthAlways) -> RenderType.create("entity_translucent_vr",
             setUndistorted(
                 setGpuTextures(
-                    RenderSetup.builder(stage -> RenderPipelines.entity(
-                            new RenderPipelines.EntityParameters(depthAlways ?
-                                VRShaders.ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT_ALWAYS_PARAMETERS :
-                                VRShaders.ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT_PARAMETERS, stage)))
+                    RenderSetup.builder(depthAlways ? VRShaders.ENTITY_TRANSLUCENT_ALWAYS_NO_CARDINAL_LIGHT :
+                            VRShaders.ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT)
+                        .setOitPipelines(depthAlways ? VRShaders.OIT_ENTITY_TRANSLUCENT_ALWAYS_NO_CARDINAL_LIGHT :
+                            VRShaders.OIT_ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT)
                         .useLightmap()
                         .useOverlay()
                         .affectsCrumbling()
@@ -43,10 +40,10 @@ public class VRRenderTypes {
             setUndistorted(
                 setFogOverride(
                     setGpuTextures(
-                        RenderSetup.builder(stage -> RenderPipelines.entity(
-                                new RenderPipelines.EntityParameters(depthAlways ?
-                                    VRShaders.ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT_ALWAYS_PARAMETERS :
-                                    VRShaders.ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT_PARAMETERS, stage)))
+                        RenderSetup.builder(depthAlways ? VRShaders.ENTITY_TRANSLUCENT_ALWAYS_NO_CARDINAL_LIGHT :
+                                VRShaders.ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT)
+                            .setOitPipelines(depthAlways ? VRShaders.OIT_ENTITY_TRANSLUCENT_ALWAYS_NO_CARDINAL_LIGHT :
+                                VRShaders.OIT_ENTITY_TRANSLUCENT_NO_CARDINAL_LIGHT)
                             .useLightmap()
                             .useOverlay()
                             .affectsCrumbling()
@@ -59,8 +56,7 @@ public class VRRenderTypes {
     private static final BiFunction<GpuTextureView, Boolean, RenderType> ENTITY_SOLID_NO_CARDINAL_LIGHT = Util.memoize(
         (gpuTexture, linear) -> RenderType.create("entity_solid_vr",
             setGpuTextures(
-                RenderSetup.nonOitBuilder(RenderPipelines.entity(new RenderPipelines.EntityParameters(
-                        VRShaders.ENTITY_SOLID_NO_CARDINAL_LIGHT_PARAMETERS, null)))
+                RenderSetup.builder(VRShaders.ENTITY_SOLID_NO_CARDINAL_LIGHT)
                     .useLightmap()
                     .useOverlay()
                     .affectsCrumbling()
@@ -72,10 +68,8 @@ public class VRRenderTypes {
     private static final BiFunction<GpuTextureView, Boolean, RenderType> ENTITY_CUTOUT_NO_CARDINAL_LIGHT_LINEAR = Util.memoize(
         (gpuTexture, depthAlways) -> RenderType.create("entity_cutout_vr",
             setGpuTextures(
-                RenderSetup.nonOitBuilder(RenderPipelines.entity(
-                        new RenderPipelines.EntityParameters(depthAlways ?
-                            VRShaders.ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT_ALWAYS_PARAMETERS :
-                            VRShaders.ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT_PARAMETERS, null)))
+                RenderSetup.builder(depthAlways ? VRShaders.ENTITY_CUTOUT_NO_CULL_ALWAYS_NO_CARDINAL_LIGHT :
+                        VRShaders.ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT)
                     .useLightmap()
                     .useOverlay()
                     .affectsCrumbling()
@@ -87,10 +81,8 @@ public class VRRenderTypes {
         (gpuTexture, depthAlways) -> RenderType.create("entity_cutout_no_fog_vr",
             setFogOverride(
                 setGpuTextures(
-                    RenderSetup.nonOitBuilder(RenderPipelines.entity(
-                            new RenderPipelines.EntityParameters(depthAlways ?
-                                VRShaders.ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT_ALWAYS_PARAMETERS :
-                                VRShaders.ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT_PARAMETERS, null)))
+                    RenderSetup.builder(depthAlways ? VRShaders.ENTITY_CUTOUT_NO_CULL_ALWAYS_NO_CARDINAL_LIGHT :
+                            VRShaders.ENTITY_CUTOUT_NO_CULL_NO_CARDINAL_LIGHT)
                         .useLightmap()
                         .useOverlay()
                         .affectsCrumbling()
@@ -103,39 +95,34 @@ public class VRRenderTypes {
         (gpuTexture, depthAlways) -> RenderType.create("gui_textured_always_vr",
             setUndistorted(
                 setGpuTextures(
-                    RenderSetup.builder(
-                            stage -> VRShaders.guiTextured(new VRShaders.GuiTexturedVRParameters(depthAlways, stage)))
+                    RenderSetup.builder(depthAlways ? VRShaders.GUI_TEXTURED_ALWAYS : VRShaders.GUI_TEXTURED)
                         .createRenderSetup(),
                     Map.of(VRShaders.CORE_TEXTURE_SAMPLER, new RenderSetupExtension.GpuTextureBinding(gpuTexture,
                         VRShaders::getGuiSampler))))));
 
     private static final BiFunction<Identifier, Boolean, RenderType> GUI_TEXTURED = Util.memoize(
         (identifier, depthAlways) -> RenderType.create("gui_textured_vr",
-            RenderSetup.builder(
-                    stage -> VRShaders.guiTextured(new VRShaders.GuiTexturedVRParameters(depthAlways, stage)))
+            RenderSetup.builder(depthAlways ? VRShaders.GUI_TEXTURED_ALWAYS : VRShaders.GUI_TEXTURED)
+                .setOitPipelines(depthAlways ? VRShaders.OIT_GUI_TEXTURED_ALWAYS : VRShaders.OIT_GUI_TEXTURED)
                 .withTexture(VRShaders.CORE_TEXTURE_SAMPLER, identifier)
                 .createRenderSetup()));
 
     private static final RenderType END_PORTAL_VR = RenderType.create("end_portal_vr",
-        RenderSetup.nonOitBuilder(VRShaders.endPortalVR(new RenderPipelines.EndPortalParameters(false, false)))
+        RenderSetup.builder(VRShaders.END_PORTAL_VR_PIPELINE)
             .withTexture(VRShaders.CORE_TEXTURE_SAMPLER, AbstractEndPortalRenderer.END_SKY_LOCATION)
             .withTexture(VRShaders.CORE_OVERLAY_SAMPLER, AbstractEndPortalRenderer.END_PORTAL_LOCATION)
-            .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
             .createRenderSetup());
 
     private static final RenderType END_GATEWAY_VR = RenderType.create("end_gateway_vr",
-        RenderSetup.nonOitBuilder(VRShaders.endPortalVR(new RenderPipelines.EndPortalParameters(false, false)))
+        RenderSetup.builder(VRShaders.END_GATEWAY_VR_PIPELINE)
             .withTexture(VRShaders.CORE_TEXTURE_SAMPLER, AbstractEndPortalRenderer.END_SKY_LOCATION)
             .withTexture(VRShaders.CORE_OVERLAY_SAMPLER, AbstractEndPortalRenderer.END_PORTAL_LOCATION)
-            .setOutline(RenderSetup.OutlineProperty.AFFECTS_OUTLINE)
             .createRenderSetup());
 
     private static final BiFunction<Identifier, Boolean, RenderType> CROSSHAIR_WORLD = Util.memoize(
         (identifier, depthAlways) -> RenderType.create("crosshair_world_vr",
-            RenderSetup.builder(stage -> RenderPipelines.entity(
-                    new RenderPipelines.EntityParameters(depthAlways ?
-                        VRShaders.CROSSHAIR_WORLD_ALWAYS_PARAMETERS :
-                        VRShaders.CROSSHAIR_WORLD_PARAMETERS, stage)))
+            RenderSetup.builder(depthAlways ? VRShaders.CROSSHAIR_WORLD_ALWAYS : VRShaders.CROSSHAIR_WORLD)
+                .setOitPipelines(depthAlways ? VRShaders.OIT_CROSSHAIR_WORLD_ALWAYS : VRShaders.OIT_CROSSHAIR_WORLD)
                 .withTexture(VRShaders.CORE_TEXTURE_SAMPLER, identifier)
                 .useLightmap()
                 .useOverlay()
@@ -143,25 +130,25 @@ public class VRRenderTypes {
 
     private static final RenderType QUADS = RenderType.create("quads_vr",
         setUndistorted(
-            RenderSetup.builder(stage -> VRShaders.debugPrimitive(new VRShaders.DebugPrimitiveVRParameters(
-                    PrimitiveTopology.QUADS, false, stage)))
+            RenderSetup.builder(VRShaders.QUADS)
+                .setOitPipelines(VRShaders.OIT_QUADS)
                 .createRenderSetup()));
 
     private static final RenderType QUADS_ALWAYS = RenderType.create("quads_always_vr",
         setUndistorted(
-            RenderSetup.builder(stage -> VRShaders.debugPrimitive(new VRShaders.DebugPrimitiveVRParameters(
-                    PrimitiveTopology.QUADS, true, stage)))
+            RenderSetup.builder(VRShaders.QUADS_ALWAYS)
+                .setOitPipelines(VRShaders.OIT_QUADS_ALWAYS)
                 .createRenderSetup()));
 
     private static final RenderType LINE_STRIP = RenderType.create("line_strip_vr",
-        RenderSetup.builder(stage -> VRShaders.debugPrimitive(new VRShaders.DebugPrimitiveVRParameters(
-                PrimitiveTopology.DEBUG_LINE_STRIP, false, stage)))
+        RenderSetup.builder(VRShaders.LINE_STRIP)
+            .setOitPipelines(VRShaders.OIT_LINE_STRIP)
             .createRenderSetup());
 
     private static final Function<Identifier, RenderType> TEXT_NO_CULL = Util.memoize(
         identifier -> RenderType.create("text_no_cull_vr",
-            RenderSetup.builder(stage -> VRShaders.textNoCull(
-                    new RenderPipelines.TextParameters(TextRenderPipelineVariant.WORLD, stage)))
+            RenderSetup.builder(VRShaders.TEXT_NO_CULL)
+                .setOitPipelines(VRShaders.OIT_TEXT_NO_CULL)
                 .withTexture(VRShaders.CORE_TEXTURE_SAMPLER, identifier)
                 .useLightmap()
                 .createRenderSetup()));

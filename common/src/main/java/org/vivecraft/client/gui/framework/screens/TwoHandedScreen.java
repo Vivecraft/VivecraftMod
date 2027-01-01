@@ -1,6 +1,5 @@
 package org.vivecraft.client.gui.framework.screens;
 
-import net.minecraft.client.InputType;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -10,12 +9,10 @@ import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 import org.vivecraft.client_vr.ClientDataHolderVR;
-import org.vivecraft.client_vr.extensions.MinecraftExtension;
 import org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler;
 import org.vivecraft.client_vr.provider.ControllerType;
 import org.vivecraft.client_vr.provider.MCVR;
 import org.vivecraft.client_vr.render.helpers.RenderHelper;
-import org.vivecraft.mixin.client.gui.GuiGraphicsExtractorAccessor;
 
 public abstract class TwoHandedScreen extends Screen {
     protected ClientDataHolderVR dh = ClientDataHolderVR.getInstance();
@@ -32,7 +29,7 @@ public abstract class TwoHandedScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (this.reinit) {
             this.init();
             this.reinit = false;
@@ -46,13 +43,6 @@ public abstract class TwoHandedScreen extends Screen {
         AbstractWidget widget1 = null;
         AbstractWidget widget2 = null;
 
-        GuiGraphicsExtractor cursor1extractor = new GuiGraphicsExtractor(this.minecraft,
-            ((GuiGraphicsExtractorAccessor) graphics).getGuiRenderState(), (int) x1, (int) y1);
-        GuiGraphicsExtractor cursor2extractor = new GuiGraphicsExtractor(this.minecraft,
-            ((GuiGraphicsExtractorAccessor) graphics).getGuiRenderState(), (int) x2, (int) y2);
-
-        ((MinecraftExtension) this.minecraft).vivecraft$setLastInputTypeOverride(InputType.MOUSE);
-
         for (int i = 0; i < this.children().size(); i++) {
             AbstractWidget widget = (AbstractWidget) this.children().get(i);
 
@@ -60,9 +50,9 @@ public abstract class TwoHandedScreen extends Screen {
             boolean hover2 = widget.isMouseOver(x2, y2);
 
             if (hover1) {
-                widget.extractRenderState(cursor1extractor);
+                widget.extractRenderState(graphics, (int) x1, (int) y1, partialTick);
             } else {
-                widget.extractRenderState(cursor2extractor);
+                widget.extractRenderState(graphics, (int) x2, (int) y2, partialTick);
             }
 
             if (hover1) {
@@ -73,8 +63,6 @@ public abstract class TwoHandedScreen extends Screen {
                 widget2 = widget;
             }
         }
-
-        ((MinecraftExtension) this.minecraft).vivecraft$setLastInputTypeOverride(null);
 
         if (widget1 == null) {
             this.lastHoveredButtonId1 = null;
