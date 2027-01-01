@@ -729,10 +729,10 @@ public class VREffectsHelper {
         }
 
         order = renderVRSelfEffects(output, vrState, levelState.cameraRenderState, poseStack, order);
-        VRWidgetHelper.renderVRThirdPersonCamWidget(output, levelState.cameraRenderState, vrState.thirdCamWidgetState,
-            poseStack);
-        VRWidgetHelper.renderVRHandheldCameraWidget(output, levelState.cameraRenderState, vrState.screenCamWidgetState,
-            poseStack);
+        VRWidgetHelper.renderVRThirdPersonCamWidget(output, vrState, levelState.cameraRenderState,
+            vrState.thirdCamWidgetState, poseStack);
+        VRWidgetHelper.renderVRHandheldCameraWidget(output, vrState, levelState.cameraRenderState,
+            vrState.screenCamWidgetState, poseStack);
 
         if (!vrState.occludeGui) {
             order = VRArmHelper.renderVRHands(output, vrState, levelState.cameraRenderState, poseStack,
@@ -778,9 +778,9 @@ public class VREffectsHelper {
                 order);
 
             // item renderers can't be ordered, should be fine though
-            VRWidgetHelper.renderVRThirdPersonCamWidget(output, levelState.cameraRenderState,
+            VRWidgetHelper.renderVRThirdPersonCamWidget(output, vrState, levelState.cameraRenderState,
                 vrState.thirdCamWidgetState, poseStack);
-            VRWidgetHelper.renderVRHandheldCameraWidget(output, levelState.cameraRenderState,
+            VRWidgetHelper.renderVRHandheldCameraWidget(output, vrState, levelState.cameraRenderState,
                 vrState.screenCamWidgetState, poseStack);
 
             if (!vrState.armsState.handsSecond) {
