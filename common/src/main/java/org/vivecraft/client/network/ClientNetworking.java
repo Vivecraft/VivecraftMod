@@ -257,10 +257,13 @@ public class ClientNetworking {
         if (!SERVER_WANTS_DATA) {
             restoreLook();
         } else if (NetworkVersion.AIM_OVERRIDE.accepts(USED_NETWORK_VERSION)) {
-            sendServerPacket(new AimOverrideResetPayloadC2S(ticks));
-            if (ticks == 0) {
-                AIM_DIR_OVERRIDE = null;
-                AIM_POS_OVERRIDE = null;
+            // only send a reset if an override is set
+            if (AIM_DIR_OVERRIDE != null || AIM_POS_OVERRIDE != null) {
+                sendServerPacket(new AimOverrideResetPayloadC2S(ticks));
+                if (ticks == 0) {
+                    AIM_DIR_OVERRIDE = null;
+                    AIM_POS_OVERRIDE = null;
+                }
             }
         }
     }
