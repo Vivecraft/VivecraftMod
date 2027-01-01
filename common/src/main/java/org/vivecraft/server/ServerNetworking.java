@@ -247,6 +247,7 @@ public class ServerNetworking {
                 }
                 vivePlayer.useBodyPartForAim = activeBodypart.useForAim();
                 if (vivePlayer.activeBodyPart != newBodyPart && !vivePlayer.isDrawing() &&
+                    newBodyPart != VRBodyPart.HEAD && // head is just used as aim device, not as item source
                     ServerConfig.DUAL_WIELDING.get() && NetworkVersion.DUAL_WIELDING.accepts(vivePlayer.networkVersion))
                 {
                     // handle equipment changes
