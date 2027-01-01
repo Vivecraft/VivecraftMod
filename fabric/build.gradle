@@ -47,7 +47,7 @@ dependencies {
 
     //mod menu
     //compileOnly("com.terraformersmc:modmenu:19.0.0-alpha.1") { exclude group: "net.fabricmc" exclude group: "net.fabricmc.fabric-api" }
-    compileOnly "maven.modrinth:modmenu:21.0.3"
+    compileOnly "maven.modrinth:modmenu:20.0.5"
 
     // for immersive portals compat
     compileOnly('com.github.iPortalTeam:ImmersivePortalsMod:v5.1.7-mc1.20.4') { exclude group: "net.fabricmc" exclude group: "net.fabricmc.fabric-api" }
