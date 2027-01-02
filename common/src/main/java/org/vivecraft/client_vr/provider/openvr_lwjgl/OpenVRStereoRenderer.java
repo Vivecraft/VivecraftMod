@@ -35,6 +35,7 @@ public class OpenVRStereoRenderer extends VRRenderer {
     private final MCOpenVR openvr;
 
     private final VRVulkanTextureData[] vkEyeData = new VRVulkanTextureData[2];
+    private boolean framePending;
 
     public OpenVRStereoRenderer(MCVR vr) {
         super(vr);
@@ -196,7 +197,16 @@ public class OpenVRStereoRenderer extends VRRenderer {
 
 
     @Override
-    public void endFrame() throws RenderConfigException {
+    public void endFrame() {
+        // For sanities sake, mark the frame as being ready to present
+        this.framePending = true;
+    }
+
+    @Override
+    public void afterSubmit() throws RenderConfigException {
+        if (!this.framePending) return;
+        this.framePending = false;
+
         // technically we are supposed to transition Vulkan images to VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
         // vanilla has them in VK_IMAGE_LAYOUT_GENERAL by default which should also work though
         int leftError = VRCompositor_Submit(VR.EVREye_Eye_Left, this.openvr.texType0, null,
