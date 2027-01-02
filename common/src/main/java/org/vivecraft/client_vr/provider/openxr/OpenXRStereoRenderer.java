@@ -307,6 +307,7 @@ public class OpenXRStereoRenderer extends VRRenderer {
             GraphicsHelper.INSTANCE.blitTextures(this.gammaCorrected,
                 this.leftFramebuffers[indexBuffer.get(0)], this.rightFramebuffers[indexBuffer.get(0)]);
 
+            // submit to finish the copy on vulkan
             RenderSystem.getDevice().createCommandEncoder().submit();
 
             // tell the runtime that we are done with the image
