@@ -1,6 +1,6 @@
 package org.vivecraft.client_vr.render.helpers.graphics.vulkan;
 
-import com.mojang.blaze3d.vulkan.VulkanUtils;
+import com.mojang.renderpearl.backend.vulkan.VulkanUtils;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.vma.Vma;
@@ -100,7 +100,7 @@ public class VulkanRawTexture implements RawTexture {
             VulkanRawTexture texture = new VulkanRawTexture(name, width, height, format, imageHandlePtr.get(0), 0,
                 allocationHandlePtr.get(0), VK10.VK_IMAGE_LAYOUT_UNDEFINED);
 
-            texture.transitionLayoutTo(VulkanHelper.getVulkanDevice().createCommandEncoder().textureInitCommandBuffer(),
+            texture.transitionLayoutTo(VulkanHelper.getVulkanDevice().createCommandEncoder().objectInitCommandBuffer(),
                 VK10.VK_IMAGE_LAYOUT_GENERAL, 0, VK10.VK_ACCESS_TRANSFER_READ_BIT | VK10.VK_ACCESS_TRANSFER_WRITE_BIT);
             return texture;
         }

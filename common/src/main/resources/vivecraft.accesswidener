@@ -48,7 +48,7 @@ accessible class com/mojang/renderpearl/backend/opengl/GlDevice
 accessible field com/mojang/renderpearl/frontend/FrontendGpuDevice backend Lcom/mojang/renderpearl/backend/api/GpuDeviceBackend;
 
 # to create vulkan images
-accessible method com/mojang/blaze3d/vulkan/VulkanCommandEncoder textureInitCommandBuffer ()Lorg/lwjgl/vulkan/VkCommandBuffer;
+accessible method com/mojang/renderpearl/backend/vulkan/VulkanCommandEncoder objectInitCommandBuffer ()Lorg/lwjgl/vulkan/VkCommandBuffer;
 
 # to render vr hands
 accessible method net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer submitArmWithItem (Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/level/FirstPersonHandsAndItemsRenderState;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V

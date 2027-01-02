@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.*;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.Minecraft;
@@ -46,7 +47,9 @@ public class ShaderHelper {
 
     /**
      * renders a fullscreen quad with the given RenderPipeline, and the given RenderTarget bound as "Sampler0"
+     * using the default target layout
      *
+     * @param name          name supplier for the RenderPass
      * @param instance      RenderPipeline to use to render
      * @param uniformSetter consumer to set the uniforms
      * @param target        texture to write to, if {@code null} will write to the main target
@@ -57,21 +60,44 @@ public class ShaderHelper {
         @NotNull Consumer<com.mojang.renderpearl.api.commands.RenderPass> uniformSetter,
         @Nullable GpuTextureView target)
     {
-        renderFullscreenQuad(name, instance, uniformSetter, target, false);
+        renderFullscreenQuad(name, instance, uniformSetter, target, null, false);
     }
 
     /**
      * renders a fullscreen quad with the given RenderPipeline, and the given RenderTarget bound as "Sampler0"
      *
+     * @param name          name supplier for the RenderPass
      * @param instance      RenderPipeline to use to render
      * @param uniformSetter consumer to set the uniforms
      * @param target        texture to write to, if {@code null} will write to the main target
+     * @param layout        RenderPassLayout to use, uses the default RenderPassLayout if {@code null}
      */
     public static void renderFullscreenQuad(
         @NotNull Supplier<String> name,
         @NotNull RenderPipeline instance,
         @NotNull Consumer<com.mojang.renderpearl.api.commands.RenderPass> uniformSetter,
         @Nullable GpuTextureView target,
+        @Nullable RenderPassLayout layout)
+    {
+        renderFullscreenQuad(name, instance, uniformSetter, target, layout, false);
+    }
+
+    /**
+     * renders a fullscreen quad with the given RenderPipeline, and the given RenderTarget bound as "Sampler0"
+     *
+     * @param name           name supplier for the RenderPass
+     * @param instance       RenderPipeline to use to render
+     * @param uniformSetter  consumer to set the uniforms
+     * @param target         texture to write to, if {@code null} will write to the main target
+     * @param layout         RenderPassLayout to use, uses the default RenderPassLayout if {@code null}
+     * @param flipVertically draws the pass upside down, used for Vulkan
+     */
+    public static void renderFullscreenQuad(
+        @NotNull Supplier<String> name,
+        @NotNull RenderPipeline instance,
+        @NotNull Consumer<com.mojang.renderpearl.api.commands.RenderPass> uniformSetter,
+        @Nullable GpuTextureView target,
+        @Nullable RenderPassLayout layout,
         boolean flipVertically)
     {
         GpuBuffer quad = getFullscreenQuad(instance.getVertexFormatBinding(0), flipVertically);
@@ -79,7 +105,7 @@ public class ShaderHelper {
         GpuBuffer indexGpuBuffer = indexBuffer.getBuffer(6);
 
         try (com.mojang.renderpearl.api.commands.RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-            .createRenderPass(name, RenderPassLayouts.COLOR_ONLY,
+            .createRenderPass(name, layout != null ? layout : RenderPassLayouts.COLOR_ONLY,
                 target != null ? target : MC.gameRenderer.mainRenderTarget().getColorTextureView(),
                 Optional.empty()))
         {
@@ -211,7 +237,7 @@ public class ShaderHelper {
             renderPass.setUniform(PostProcessUBO.UBO_NAME, VRShaders.POST_PROCESS_UBO.getBuffer());
             renderPass.setUniform(VRShaders.POST_PROCESSING_COLOR_SAMPLER, source.getColorTextureView(),
                 RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
-        }, target.getColorTextureView(), GraphicsHelper.INSTANCE.flipEyeVertically());
+        }, target.getColorTextureView(), null, GraphicsHelper.INSTANCE.flipEyeVertically());
         VRShaders.POST_PROCESS_UBO.endFrame();
     }
 

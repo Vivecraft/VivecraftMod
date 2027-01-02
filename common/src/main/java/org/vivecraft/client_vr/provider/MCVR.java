@@ -1499,7 +1499,7 @@ public abstract class MCVR<T extends InputAction> {
             // try to prevent double left clicks
             (!ClientDataHolderVR.getInstance().vrSettings.ingameBindingsInGui ||
                 !(action.actionSet == VRInputActionSet.INGAME &&
-                    action.keyBinding.key == InputConstants.Type.MOUSE.getOrCreate(GLFW.GLFW_MOUSE_BUTTON_LEFT) &&
+                    action.keyBinding.key == InputConstants.Type.MOUSE.getOrCreate(SDLMouse.SDL_BUTTON_LEFT) &&
                     this.mc.gui.screen() != null
                 )
             ))

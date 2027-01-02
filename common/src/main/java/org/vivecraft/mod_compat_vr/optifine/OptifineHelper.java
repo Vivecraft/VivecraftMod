@@ -18,7 +18,7 @@ import org.joml.Vector3fc;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.system.MemoryUtil;
 import org.vivecraft.client_vr.render.helpers.graphics.GraphicsHelper;
-import org.vivecraft.client_vr.render.helpers.graphics.OpenGLHelper;
+import org.vivecraft.client_vr.render.helpers.graphics.opengl.OpenGLHelper;
 import org.vivecraft.client_vr.settings.VRSettings;
 import org.vivecraft.mod_compat_vr.shaders.ShadersHelper;
 

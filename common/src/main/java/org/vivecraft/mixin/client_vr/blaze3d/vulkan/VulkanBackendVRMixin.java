@@ -3,15 +3,16 @@ package org.vivecraft.mixin.client_vr.blaze3d.vulkan;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import com.mojang.renderpearl.api.device.BackendCreationException;
 import com.mojang.renderpearl.backend.vulkan.VulkanBackend;
 import com.mojang.renderpearl.backend.vulkan.VulkanPhysicalDevice;
 import com.mojang.renderpearl.backend.vulkan.init.FeatureSet;
 import org.lwjgl.vulkan.VkPhysicalDevice;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.render.helpers.graphics.vulkan.VulkanStaticHelper;
 
@@ -43,23 +44,25 @@ public class VulkanBackendVRMixin {
         return enabledFeatureSets;
     }
 
-    @WrapOperation(method = "findPhysicalDevice", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vulkan/VulkanBackend;isDeviceSuitable(Lorg/lwjgl/vulkan/VkPhysicalDevice;)Z"))
-    private static boolean vivecraft$preferVRGpuCapture(
-        VkPhysicalDevice vkPhysicalDevice, Operation<Boolean> original,
+    @WrapOperation(method = "findPhysicalDevice", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/vulkan/VulkanBackend;checkDeviceSuitability(Lorg/lwjgl/vulkan/VkPhysicalDevice;Ljava/util/Set;Ljava/util/Set;)Lcom/mojang/renderpearl/api/device/BackendCreationException;"))
+    private static BackendCreationException vivecraft$preferVRGpuCapture(
+        VkPhysicalDevice vkPhysicalDevice, Set<FeatureSet> requiredFeatureSets,
+        Set<FeatureSet> requiredIfExtensionsAvailable, Operation<BackendCreationException> original,
         @Share("vrVkDevice") LocalRef<VkPhysicalDevice> vrVkDevice)
     {
-        boolean suitable = original.call(vkPhysicalDevice);
+        BackendCreationException failureReason = original.call(vkPhysicalDevice, requiredFeatureSets,
+            requiredIfExtensionsAvailable);
 
         String requiredDevice = ClientDataHolderVR.getInstance().vrSettings.requiredVulkanDeviceUUID;
-        if (suitable && !requiredDevice.isEmpty()) {
+        if (failureReason == null && !requiredDevice.isEmpty()) {
             if (VulkanStaticHelper.getDeviceUUID(vkPhysicalDevice).equals(requiredDevice)) {
                 vrVkDevice.set(vkPhysicalDevice);
             }
         }
-        return suitable;
+        return failureReason;
     }
 
-    @ModifyArg(method = "findPhysicalDevice", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vulkan/VulkanPhysicalDevice;<init>(Lorg/lwjgl/vulkan/VkPhysicalDevice;)V"))
+    @ModifyArg(method = "findPhysicalDevice", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/backend/vulkan/VulkanPhysicalDevice;<init>(Lorg/lwjgl/vulkan/VkPhysicalDevice;)V"))
     private static VkPhysicalDevice vivecraft$preferVRGpuSet(
         VkPhysicalDevice vkPhysicalDevice, @Share("vrVkDevice") LocalRef<VkPhysicalDevice> vrVkDevice)
     {

@@ -3,6 +3,7 @@ package org.vivecraft.client_vr.render;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.*;
@@ -133,8 +134,11 @@ public class VRShaders {
         .withVertexBinding(0, DefaultVertexFormat.POSITION_TEX)
         .withPrimitiveTopology(PrimitiveTopology.QUADS)
         .withColorTargetState(
-            new ColorTargetState(Optional.empty(), GpuFormat.RGBA16_UNORM, ColorTargetState.WRITE_COLOR))
+            new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_COLOR))
         .build();
+
+    public static final RenderPassLayout GAMMA_CORRECTION_LAYOUT = RenderPassLayout.simple("Gamma Correction",
+        GpuFormat.RGBA16_UNORM);
 
     public static final RenderPipeline SOLID_ALPHA_PIPELINE = RenderPipeline.builder()
         .withLocation(Identifier.fromNamespaceAndPath("vivecraft", "pipeline/vivecraft_solid_alpha"))

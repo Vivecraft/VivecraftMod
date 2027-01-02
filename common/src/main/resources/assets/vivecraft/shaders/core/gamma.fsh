@@ -2,9 +2,9 @@
 
 uniform sampler2D DiffuseSampler;
 
-in vec2 texCoordinates;
+layout(location = 0) in vec2 texCoordinates;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 void main(){
     fragColor = texture(DiffuseSampler, texCoordinates.st);

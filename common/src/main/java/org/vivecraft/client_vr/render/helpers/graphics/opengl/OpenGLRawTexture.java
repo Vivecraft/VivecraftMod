@@ -1,10 +1,11 @@
 package org.vivecraft.client_vr.render.helpers.graphics.opengl;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import org.lwjgl.opengl.*;
 import org.vivecraft.client_vr.render.helpers.graphics.GraphicsHelper;
 import org.vivecraft.client_vr.render.helpers.graphics.ImageFormat;
 import org.vivecraft.client_vr.render.helpers.graphics.RawTexture;
+
+import java.nio.ByteBuffer;
 
 public class OpenGLRawTexture implements RawTexture {
 
@@ -28,13 +29,13 @@ public class OpenGLRawTexture implements RawTexture {
         this.glImage = glImage;
         this.externalImage = external;
 
-        this.glFbo = GlStateManager.glGenFramebuffers();
+        this.glFbo = GL33C.glGenFramebuffers();
 
-        int oldFbo = GlStateManager.getFrameBuffer(GL45C.GL_DRAW_FRAMEBUFFER);
-        GlStateManager._glBindFramebuffer(GL45C.GL_DRAW_FRAMEBUFFER, this.glFbo);
+        int oldFbo = OpenGLHelper.getGlStateManager().getFrameBuffer(GL45C.GL_DRAW_FRAMEBUFFER);
+        OpenGLHelper.getGlStateManager()._glBindFramebuffer(GL45C.GL_DRAW_FRAMEBUFFER, this.glFbo);
 
         if (layer == -1) {
-            GlStateManager._glFramebufferTexture2D(
+            GL45C.glFramebufferTexture2D(
                 GL45C.GL_DRAW_FRAMEBUFFER,
                 GL45C.GL_COLOR_ATTACHMENT0,
                 GL45C.GL_TEXTURE_2D,
@@ -49,7 +50,7 @@ public class OpenGLRawTexture implements RawTexture {
                 layer);
         }
 
-        GlStateManager._glBindFramebuffer(GL45C.GL_DRAW_FRAMEBUFFER, oldFbo);
+        OpenGLHelper.getGlStateManager()._glBindFramebuffer(GL45C.GL_DRAW_FRAMEBUFFER, oldFbo);
 
         if (OpenGLHelper.getGlDevice().debugLabels().exists()) {
             if (OpenGLHelper.USE_GL_KHR_debug) {
@@ -91,24 +92,24 @@ public class OpenGLRawTexture implements RawTexture {
      */
     public static OpenGLRawTexture create(String name, int width, int height, ImageFormat format) {
         // query current bound texture
-        int prevTexture = GlStateManager._getInteger(GL45C.GL_TEXTURE_BINDING_2D);
+        int prevTexture = GL45C.glGetInteger(GL45C.GL_TEXTURE_BINDING_2D);
 
         // create new texture
-        int glImage = GlStateManager._genTexture();
-        GlStateManager._bindTexture(glImage);
-        GlStateManager._texParameter(GL45C.GL_TEXTURE_2D, GL45C.GL_TEXTURE_MIN_FILTER, GL45C.GL_LINEAR);
-        GlStateManager._texParameter(GL45C.GL_TEXTURE_2D, GL45C.GL_TEXTURE_MAG_FILTER, GL45C.GL_LINEAR);
-        GlStateManager._texImage2D(GL45C.GL_TEXTURE_2D,
+        int glImage = OpenGLHelper.getGlStateManager()._genTexture();
+        OpenGLHelper.getGlStateManager()._bindTexture(glImage);
+        GL45C.glTexParameteri(GL45C.GL_TEXTURE_2D, GL45C.GL_TEXTURE_MIN_FILTER, GL45C.GL_LINEAR);
+        GL45C.glTexParameteri(GL45C.GL_TEXTURE_2D, GL45C.GL_TEXTURE_MAG_FILTER, GL45C.GL_LINEAR);
+        GL45C.glTexImage2D(GL45C.GL_TEXTURE_2D,
             0,
             GraphicsHelper.INSTANCE.formatToAPI(format),
             width, height,
             0,
             OpenGLHelper.formatToPixelFormat(format),
             GL45C.GL_UNSIGNED_BYTE,
-            null);
+            (ByteBuffer) null);
 
         // restore old state
-        GlStateManager._bindTexture(prevTexture);
+        OpenGLHelper.getGlStateManager()._bindTexture(prevTexture);
 
         return new OpenGLRawTexture(name, width, height, format, glImage, -1, false);
     }
@@ -123,10 +124,10 @@ public class OpenGLRawTexture implements RawTexture {
         if (!this.destroyed) {
             if (!this.externalImage) {
                 // destroy opengl texture
-                GlStateManager._deleteTexture(this.glImage);
+                OpenGLHelper.getGlStateManager()._deleteTexture(this.glImage);
             }
             // destroy fbo
-            GlStateManager._glDeleteFramebuffers(this.glFbo);
+            OpenGLHelper.getGlStateManager()._glDeleteFramebuffers(this.glFbo);
 
             this.destroyed = true;
         }

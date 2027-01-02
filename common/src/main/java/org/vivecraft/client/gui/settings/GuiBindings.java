@@ -57,14 +57,12 @@ public class GuiBindings extends GuiListScreen {
         }
 
         @Override
-        public void extractContent(
-            GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick)
-        {
-            super.extractContent(graphics, mouseX, mouseY, hovering, partialTick);
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
+            super.extractContent(graphics, hovering);
             this.resetButton.setX(this.getContentRight() - 20);
             this.resetButton.setY(this.getContentY());
             this.resetButton.active = this.canReset.getAsBoolean();
-            this.resetButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            this.resetButton.extractRenderState(graphics);
         }
 
         @Override

@@ -1,7 +1,7 @@
 package org.vivecraft.mixin.client_vr.blaze3d.vulkan;
 
-import com.mojang.blaze3d.vulkan.VulkanDevice;
-import com.mojang.blaze3d.vulkan.VulkanQueue;
+import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
+import com.mojang.renderpearl.backend.vulkan.VulkanQueue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,7 +20,7 @@ public class VulkanQueueVRMixin implements VulkanQueueExtension {
         return this.vivecraft$queueIndex;
     }
 
-    @Inject(method = "<init>(Lcom/mojang/blaze3d/vulkan/VulkanDevice;II)V", at = @At("TAIL"))
+    @Inject(method = "<init>(Lcom/mojang/renderpearl/backend/vulkan/VulkanDevice;II)V", at = @At("TAIL"))
     private void vivecraft$storeQueueIndex(VulkanDevice device, int queueFamilyIndex, int queueIndex, CallbackInfo ci) {
         this.vivecraft$queueIndex = queueIndex;
     }
