@@ -438,7 +438,7 @@ public class ConfigBuilder {
         }
 
         public double normalize() {
-            return Mth.clamp(
+            return Math.clamp(
                 (this.get().doubleValue() - this.min.doubleValue()) / (this.max.doubleValue() - this.min.doubleValue()),
                 0.0D, 1.0D);
         }

@@ -62,6 +62,7 @@ public class ClientNetworking {
     public static boolean SERVER_ALLOWS_VR_SWITCHING = false;
     public static boolean SERVER_ALLOWS_DUAL_WIELDING = false;
     public static boolean SERVER_ALLOWS_ATTACKING_WHILE_BLOCKING = false;
+    public static boolean SERVER_SUPPORTS_ROOMSCALE_ATTACK_PACKET = false;
 
     public static Map<String, String> SERVER_VR_CHANGES_LIST;
 
@@ -95,6 +96,7 @@ public class ClientNetworking {
         SERVER_ALLOWS_VR_SWITCHING = false;
         SERVER_ALLOWS_DUAL_WIELDING = false;
         SERVER_ALLOWS_ATTACKING_WHILE_BLOCKING = false;
+        SERVER_SUPPORTS_ROOMSCALE_ATTACK_PACKET = false;
         USED_NETWORK_VERSION = NetworkVersion.LEGACY;
         LAST_SENT_BODY_PART = VRBodyPart.MAIN_HAND;
         BODY_PART_CLIENT_OVERRIDE = null;
@@ -254,10 +256,13 @@ public class ClientNetworking {
         if (!SERVER_WANTS_DATA) {
             restoreLook();
         } else if (NetworkVersion.AIM_OVERRIDE.accepts(USED_NETWORK_VERSION)) {
-            sendServerPacket(new AimOverrideResetPayloadC2S(ticks));
-            if (ticks == 0) {
-                AIM_DIR_OVERRIDE = null;
-                AIM_POS_OVERRIDE = null;
+            // only send a reset if an override is set
+            if (AIM_DIR_OVERRIDE != null || AIM_POS_OVERRIDE != null) {
+                sendServerPacket(new AimOverrideResetPayloadC2S(ticks));
+                if (ticks == 0) {
+                    AIM_DIR_OVERRIDE = null;
+                    AIM_POS_OVERRIDE = null;
+                }
             }
         }
     }
@@ -285,7 +290,7 @@ public class ClientNetworking {
         } else {
             VRBodyPart bp = IS_LAST_BODY_PART_AIM ? getActiveBodyPart() :
                 ClientDataHolderVR.getInstance().vrSettings.aimDevice == VRSettings.AimDevice.HMD ? VRBodyPart.HEAD :
-                VRBodyPart.MAIN_HAND;
+                    VRBodyPart.MAIN_HAND;
             return ClientDataHolderVR.getInstance().vrPlayer.getVRDataWorld().getBodyPart(bp).getDirection();
         }
     }
@@ -317,7 +322,7 @@ public class ClientNetworking {
         } else {
             VRBodyPart bp = IS_LAST_BODY_PART_AIM ? getActiveBodyPart() :
                 ClientDataHolderVR.getInstance().vrSettings.aimDevice == VRSettings.AimDevice.HMD ? VRBodyPart.HEAD :
-                VRBodyPart.MAIN_HAND;
+                    VRBodyPart.MAIN_HAND;
             return ClientDataHolderVR.getInstance().vrPlayer.getVRDataWorld().getBodyPart(bp).getPosition();
         }
     }
@@ -543,6 +548,7 @@ public class ClientNetworking {
                 dataholder.hapticTracker.setLastHitDirection(((DamageDirectionPayloadS2C) s2cPayload).damageDir());
             case ATTACK_WHILE_BLOCKING ->
                 SERVER_ALLOWS_ATTACKING_WHILE_BLOCKING = ((AttackWhileBlockingPayloadS2C) s2cPayload).allowed();
+            case ROOMSCALE_ATTACK -> SERVER_SUPPORTS_ROOMSCALE_ATTACK_PACKET = true;
         }
     }
 }

@@ -1,9 +1,11 @@
 package org.vivecraft.client;
 
+import net.minecraft.SharedConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import org.apache.commons.lang3.ArrayUtils;
+import org.lwjgl.sdl.SDLScancode;
 import org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler;
 import org.vivecraft.client_vr.provider.control.HandedKeyBinding;
 
@@ -26,6 +28,9 @@ public class VivecraftVRMod {
     // key binds that are needed internally, but are not required to be set by the user
     private Set<KeyMapping> hiddenKeyBindingSet;
 
+    // dummy keybinds that activate hardcoded vanilla debug features
+    private Set<KeyMapping> vanillaDebugBindingSet;
+
     private Set<KeyMapping> vanillaBindingSet;
 
     public final KeyMapping.Category categoryClimbey = KeyMapping.Category.register(
@@ -37,99 +42,118 @@ public class VivecraftVRMod {
     public final KeyMapping.Category categoryKeyboard = KeyMapping.Category.register(
         Identifier.fromNamespaceAndPath("vivecraft", "key.category.keyboard"));
 
-    public final HandedKeyBinding keyClimbeyGrab = new HandedKeyBinding("vivecraft.key.climbeyGrab", -1,
-        this.categoryClimbey);
-    public final HandedKeyBinding keyClimbeyJump = new HandedKeyBinding("vivecraft.key.climbeyJump", -1,
-        this.categoryClimbey);
-    public final KeyMapping keyExportWorld = new KeyMapping("vivecraft.key.exportWorld", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyFreeMoveRotate = new KeyMapping("vivecraft.key.freeMoveRotate", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keyFreeMoveStrafe = new KeyMapping("vivecraft.key.freeMoveStrafe", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keyHotbarNext = new KeyMapping("vivecraft.key.hotbarNext", -1,
-        KeyMapping.Category.INVENTORY);
-    public final KeyMapping keyHotbarPrev = new KeyMapping("vivecraft.key.hotbarPrev", -1,
-        KeyMapping.Category.INVENTORY);
-    public final KeyMapping keyHotbarScroll = new KeyMapping("vivecraft.key.hotbarScroll", -1,
-        KeyMapping.Category.INVENTORY);
-    public final KeyMapping keyHotbarSwipeX = new KeyMapping("vivecraft.key.hotbarSwipeX", -1,
-        KeyMapping.Category.INVENTORY);
-    public final KeyMapping keyHotbarSwipeY = new KeyMapping("vivecraft.key.hotbarSwipeY", -1,
-        KeyMapping.Category.INVENTORY);
-    public final KeyMapping keyMenuButton = new KeyMapping("vivecraft.key.ingameMenuButton", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyMoveThirdPersonCam = new KeyMapping("vivecraft.key.moveThirdPersonCam", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickHandheldCam = new KeyMapping("vivecraft.key.quickHandheldCam", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand1 = new KeyMapping("vivecraft.key.quickcommand1", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand2 = new KeyMapping("vivecraft.key.quickcommand2", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand3 = new KeyMapping("vivecraft.key.quickcommand3", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand4 = new KeyMapping("vivecraft.key.quickcommand4", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand5 = new KeyMapping("vivecraft.key.quickcommand5", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand6 = new KeyMapping("vivecraft.key.quickcommand6", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand7 = new KeyMapping("vivecraft.key.quickcommand7", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand8 = new KeyMapping("vivecraft.key.quickcommand8", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand9 = new KeyMapping("vivecraft.key.quickcommand9", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand10 = new KeyMapping("vivecraft.key.quickcommand10", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand11 = new KeyMapping("vivecraft.key.quickcommand11", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyQuickCommand12 = new KeyMapping("vivecraft.key.quickcommand12", -1,
-        KeyMapping.Category.MISC);
+    public final HandedKeyBinding keyClimbeyGrab = new HandedKeyBinding("vivecraft.key.climbeyGrab",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, this.categoryClimbey);
+    public final HandedKeyBinding keyClimbeyJump = new HandedKeyBinding("vivecraft.key.climbeyJump",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, this.categoryClimbey);
+    public final KeyMapping keyExportWorld = new KeyMapping("vivecraft.key.exportWorld",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyFreeMoveRotate = new KeyMapping("vivecraft.key.freeMoveRotate",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyFreeMoveStrafe = new KeyMapping("vivecraft.key.freeMoveStrafe",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyHotbarNext = new KeyMapping("vivecraft.key.hotbarNext",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.INVENTORY);
+    public final KeyMapping keyHotbarPrev = new KeyMapping("vivecraft.key.hotbarPrev",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.INVENTORY);
+    public final KeyMapping keyHotbarScroll = new KeyMapping("vivecraft.key.hotbarScroll",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.INVENTORY);
+    public final KeyMapping keyHotbarSwipeX = new KeyMapping("vivecraft.key.hotbarSwipeX",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.INVENTORY);
+    public final KeyMapping keyHotbarSwipeY = new KeyMapping("vivecraft.key.hotbarSwipeY",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.INVENTORY);
+    public final KeyMapping keyMenuButton = new KeyMapping("vivecraft.key.ingameMenuButton",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyMoveThirdPersonCam = new KeyMapping("vivecraft.key.moveThirdPersonCam",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickHandheldCam = new KeyMapping("vivecraft.key.quickHandheldCam",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand1 = new KeyMapping("vivecraft.key.quickcommand1",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand2 = new KeyMapping("vivecraft.key.quickcommand2",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand3 = new KeyMapping("vivecraft.key.quickcommand3",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand4 = new KeyMapping("vivecraft.key.quickcommand4",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand5 = new KeyMapping("vivecraft.key.quickcommand5",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand6 = new KeyMapping("vivecraft.key.quickcommand6",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand7 = new KeyMapping("vivecraft.key.quickcommand7",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand8 = new KeyMapping("vivecraft.key.quickcommand8",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand9 = new KeyMapping("vivecraft.key.quickcommand9",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand10 = new KeyMapping("vivecraft.key.quickcommand10",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand11 = new KeyMapping("vivecraft.key.quickcommand11",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyQuickCommand12 = new KeyMapping("vivecraft.key.quickcommand12",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
     public final KeyMapping[] keyQuickCommands = new KeyMapping[]{
         this.keyQuickCommand1, this.keyQuickCommand2, this.keyQuickCommand3, this.keyQuickCommand4,
         this.keyQuickCommand5, this.keyQuickCommand6, this.keyQuickCommand7, this.keyQuickCommand8,
         this.keyQuickCommand9, this.keyQuickCommand10, this.keyQuickCommand11, this.keyQuickCommand12
     };
-    public final KeyMapping keyQuickTorch = new KeyMapping("vivecraft.key.quickTorch", -1,
-        KeyMapping.Category.GAMEPLAY);
-    public final KeyMapping keyQuickSwap = new KeyMapping("vivecraft.key.quickSwap", -1,
-        KeyMapping.Category.INVENTORY);
-    public final KeyMapping keyRadialMenu = new KeyMapping("vivecraft.key.radialMenu", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyRotateAxis = new KeyMapping("vivecraft.key.rotateAxis", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keyFlickStick = new KeyMapping("vivecraft.key.flickStick", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keyRotateFree = new KeyMapping("vivecraft.key.rotateFree", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keyRotateLeft = new KeyMapping("vivecraft.key.rotateLeft", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keyRotateRight = new KeyMapping("vivecraft.key.rotateRight", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keySwapMirrorView = new KeyMapping("vivecraft.key.swapMirrorView", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyTeleport = new KeyMapping("vivecraft.key.teleport", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keyTeleportFallback = new KeyMapping("vivecraft.key.teleportFallback", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keyToggleHandheldCam = new KeyMapping("vivecraft.key.toggleHandheldCam", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyToggleKeyboard = new KeyMapping("vivecraft.key.toggleKeyboard", -1,
-        KeyMapping.Category.MISC);
-    public final KeyMapping keyToggleMovement = new KeyMapping("vivecraft.key.toggleMovement", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keyToggleWalkUpBlocks = new KeyMapping("vivecraft.key.toggleWalkUp", -1,
-        KeyMapping.Category.MOVEMENT);
-    public final KeyMapping keyTogglePlayerList = new KeyMapping("vivecraft.key.togglePlayerList", -1,
-        KeyMapping.Category.MULTIPLAYER);
-    public final HandedKeyBinding keyTrackpadTouch = new HandedKeyBinding("vivecraft.key.trackpadTouch", -1,
-        KeyMapping.Category.MISC);
-    public final HandedKeyBinding keyVRInteract = new HandedKeyBinding("vivecraft.key.vrInteract", -1,
-        KeyMapping.Category.GAMEPLAY);
-    public final KeyMapping keyWalkabout = new KeyMapping("vivecraft.key.walkabout", -1,
-        KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyQuickTorch = new KeyMapping("vivecraft.key.quickTorch",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.GAMEPLAY);
+    public final KeyMapping keyQuickSwap = new KeyMapping("vivecraft.key.quickSwap",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.INVENTORY);
+    public final KeyMapping keyRadialMenu = new KeyMapping("vivecraft.key.radialMenu",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyRotateAxis = new KeyMapping("vivecraft.key.rotateAxis",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyFlickStick = new KeyMapping("vivecraft.key.flickStick",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyRotateFree = new KeyMapping("vivecraft.key.rotateFree",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyRotateLeft = new KeyMapping("vivecraft.key.rotateLeft",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyRotateRight = new KeyMapping("vivecraft.key.rotateRight",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keySwapMirrorView = new KeyMapping("vivecraft.key.swapMirrorView",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyTeleport = new KeyMapping("vivecraft.key.teleport",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyTeleportFallback = new KeyMapping("vivecraft.key.teleportFallback",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyToggleHandheldCam = new KeyMapping("vivecraft.key.toggleHandheldCam",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyToggleKeyboard = new KeyMapping("vivecraft.key.toggleKeyboard",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final KeyMapping keyToggleMovement = new KeyMapping("vivecraft.key.toggleMovement",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyToggleWalkUpBlocks = new KeyMapping("vivecraft.key.toggleWalkUp",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+    public final KeyMapping keyTogglePlayerList = new KeyMapping("vivecraft.key.togglePlayerList",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MULTIPLAYER);
+    public final HandedKeyBinding keyTrackpadTouch = new HandedKeyBinding("vivecraft.key.trackpadTouch",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MISC);
+    public final HandedKeyBinding keyVRInteract = new HandedKeyBinding("vivecraft.key.vrInteract",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.GAMEPLAY);
+    public final KeyMapping keyWalkabout = new KeyMapping("vivecraft.key.walkabout",
+        SDLScancode.SDL_SCANCODE_UNKNOWN, KeyMapping.Category.MOVEMENT);
+
+    // vanilla debug keys that are not rebindable
+    public final KeyMapping keyChunkSectionPaths = new KeyMapping("vivecraft.key.vanillaDebugChunkSectionPaths",
+        SDLScancode.SDL_SCANCODE_E, KeyMapping.Category.DEBUG);
+    public final KeyMapping keyToggleFog = new KeyMapping("vivecraft.key.vanillaDebugToggleFog",
+        SDLScancode.SDL_SCANCODE_F, KeyMapping.Category.DEBUG);
+    public final KeyMapping keySmartCull = new KeyMapping("vivecraft.key.vanillaDebugSmartCull",
+        SDLScancode.SDL_SCANCODE_L, KeyMapping.Category.DEBUG);
+    public final KeyMapping keyMultiDraw = new KeyMapping("vivecraft.key.vanillaDebugMultiDraw",
+        SDLScancode.SDL_SCANCODE_M, KeyMapping.Category.DEBUG);
+    public final KeyMapping keyChunkSectionOctree = new KeyMapping("vivecraft.key.vanillaDebugChunkSectionOctree",
+        SDLScancode.SDL_SCANCODE_O, KeyMapping.Category.DEBUG);
+    public final KeyMapping keyCaptureFrustum = new KeyMapping("vivecraft.key.vanillaDebugCaptureFrustum",
+        SDLScancode.SDL_SCANCODE_U, KeyMapping.Category.DEBUG);
+    public final KeyMapping keyChunkSectionVisibility = new KeyMapping(
+        "vivecraft.key.vanillaDebugChunkSectionVisibility",
+        SDLScancode.SDL_SCANCODE_V, KeyMapping.Category.DEBUG);
+    public final KeyMapping keyWireFrame = new KeyMapping("vivecraft.key.vanillaDebugWireFrame",
+        SDLScancode.SDL_SCANCODE_W, KeyMapping.Category.DEBUG);
 
     /**
      * initializes the Vivecraft KeyMapping sets, if they aren't set yet
@@ -139,6 +163,7 @@ public class VivecraftVRMod {
             this.userKeyBindingSet = new LinkedHashSet<>();
             this.hiddenKeyBindingSet = new LinkedHashSet<>();
             this.allKeyBindingSet = new LinkedHashSet<>();
+            this.vanillaDebugBindingSet = new LinkedHashSet<>();
 
             this.userKeyBindingSet.add(this.keyRotateLeft);
             this.userKeyBindingSet.add(this.keyRotateRight);
@@ -198,6 +223,18 @@ public class VivecraftVRMod {
             this.hiddenKeyBindingSet.add(this.keyVRInteract);
             this.hiddenKeyBindingSet.add(this.keyWalkabout);
 
+            if (SharedConstants.DEBUG_HOTKEYS) {
+                // add keybinds for the vanilla debug keys
+                this.vanillaDebugBindingSet.add(this.keyChunkSectionPaths);
+                this.vanillaDebugBindingSet.add(this.keyToggleFog);
+                this.vanillaDebugBindingSet.add(this.keySmartCull);
+                this.vanillaDebugBindingSet.add(this.keyMultiDraw);
+                this.vanillaDebugBindingSet.add(this.keyChunkSectionOctree);
+                this.vanillaDebugBindingSet.add(this.keyCaptureFrustum);
+                this.vanillaDebugBindingSet.add(this.keyChunkSectionVisibility);
+                this.vanillaDebugBindingSet.add(this.keyWireFrame);
+            }
+
             this.allKeyBindingSet.addAll(this.userKeyBindingSet);
             this.allKeyBindingSet.addAll(this.hiddenKeyBindingSet);
         }
@@ -217,6 +254,16 @@ public class VivecraftVRMod {
     public Set<KeyMapping> getHiddenKeyBindings() {
         setupKeybindingSets();
         return this.hiddenKeyBindingSet;
+    }
+
+    /**
+     * @return a set with containing user changeable keybinds and the hardcoded debug keybinds
+     */
+    public Set<KeyMapping> getNonHiddenKeybinds() {
+        setupKeybindingSets();
+        Set<KeyMapping> combindSet = new HashSet<>(this.vanillaDebugBindingSet);
+        combindSet.addAll(Arrays.asList(Minecraft.getInstance().options.keyMappings));
+        return combindSet;
     }
 
     /**

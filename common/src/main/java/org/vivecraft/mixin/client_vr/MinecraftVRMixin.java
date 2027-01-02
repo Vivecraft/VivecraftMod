@@ -1,6 +1,7 @@
 package org.vivecraft.mixin.client_vr;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -9,10 +10,10 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.pipeline.MainTarget;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.systems.CommandEncoder;
-import com.mojang.blaze3d.systems.GpuSurface;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.commands.CommandEncoder;
+import com.mojang.renderpearl.api.device.GpuSurface;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.Gui;
@@ -37,11 +38,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BoatItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -52,7 +53,7 @@ import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.vivecraft.api.data.VRBodyPart;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.vivecraft.client.ClientVRPlayers;
 import org.vivecraft.client.VivecraftVRMod;
 import org.vivecraft.client.gui.VivecraftClickEvent;
@@ -91,18 +92,18 @@ import org.vivecraft.mod_compat_vr.ReplayHelper;
 import org.vivecraft.mod_compat_vr.immersiveportals.ImmersivePortalsHelper;
 import org.vivecraft.mod_compat_vr.shaders.ShadersHelper;
 
+import javax.annotation.Nullable;
 import java.util.Map;
 
 // inject late, to let other mods disable the hud rendering
 @Mixin(value = Minecraft.class, priority = 1100)
 public abstract class MinecraftVRMixin implements MinecraftExtension {
 
-    // keeps track if an attack was initiated by pressing the attack key
-    @Unique
-    private boolean vivecraft$attackKeyDown;
-
     @Unique
     private CameraType vivecraft$lastCameraType;
+
+    @Unique
+    private InputType vivecraft$lastInputTypeOverride;
 
     // keep track if we polled already for this frame
     @Unique
@@ -351,7 +352,7 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         }
     }
 
-    @ModifyArg(method = "renderFrame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;render(Lnet/minecraft/client/DeltaTracker;Z)V"))
+    @ModifyArg(method = "renderFrame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;extract(Lnet/minecraft/client/DeltaTracker;Z)V"))
     private boolean vivecraft$renderGUI(boolean renderLevel) {
         if (VRState.VR_RUNNING) {
             // draw screen/gui to buffer
@@ -364,7 +365,7 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         }
     }
 
-    @Inject(method = "renderFrame", at = @At(value = "CONSTANT", args = "stringValue=present"))
+    @Inject(method = "renderFrame", at = @At(value = "CONSTANT", args = "stringValue=swapchainBlit"))
     private void vivecraft$renderVRPassesFabric(
         boolean renderLevel, CallbackInfo ci)
     {
@@ -373,7 +374,7 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         }
     }
 
-    @WrapOperation(method = "renderFrame", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/GpuSurface;blitFromTexture(Lcom/mojang/blaze3d/systems/CommandEncoder;Lcom/mojang/blaze3d/textures/GpuTextureView;)V"))
+    @WrapOperation(method = "renderFrame", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuSurface;blitFromTexture(Lcom/mojang/renderpearl/api/commands/CommandEncoder;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V"))
     private void vivecraft$blitMirror(
         GpuSurface instance, CommandEncoder commandEncoder, GpuTextureView textureView, Operation<Void> original)
     {
@@ -464,21 +465,27 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         return VRState.VR_RUNNING ? 0L : original;
     }
 
-    @WrapOperation(method = {"continueAttack", "startAttack"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;)V"))
-    private void vivecraft$swingArmAttack(LocalPlayer instance, InteractionHand hand, Operation<Void> original) {
+    @WrapOperation(method = {"continueAttack", "startAttack"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z"))
+    private boolean vivecraft$swingArmAttack(
+        LocalPlayer instance, InteractionHand hand, SwingAnimation animation, boolean sendToSwingingEntity,
+        Operation<Boolean> original)
+    {
         if (VRState.VR_RUNNING) {
             ClientDataHolderVR.getInstance().swingType = VRFirstPersonArmSwing.ATTACK;
         }
-        original.call(instance, hand);
+        return original.call(instance, hand, animation, sendToSwingingEntity);
+    }
+
+    @Inject(method = "startAttack", at = @At("HEAD"))
+    private void vivecraft$resetSwingHit(CallbackInfoReturnable<Boolean> cir) {
+        ClientDataHolderVR.getInstance().swingTracker.resetLastHit();
     }
 
     @WrapWithCondition(method = "continueAttack", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;stopDestroyBlock()V"))
     private boolean vivecraft$destroyReset(MultiPlayerGameMode instance) {
         // only stop destroying blocks when triggered with a button
-        boolean call =
-            !VRState.VR_RUNNING || ClientDataHolderVR.getInstance().vrSettings.seated || this.vivecraft$attackKeyDown;
-        this.vivecraft$attackKeyDown = false;
-        return call;
+        return !VRState.VR_RUNNING || ClientDataHolderVR.getInstance().vrSettings.seated ||
+            !ClientDataHolderVR.getInstance().swingTracker.hasHit();
     }
 
     @WrapWithCondition(method = "continueAttack", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Minecraft;missTime:I", opcode = Opcodes.PUTFIELD))
@@ -515,13 +522,15 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
     {
         if (VRState.VR_RUNNING) {
             if (ClientDataHolderVR.getInstance().vrSettings.seated || !TelescopeTracker.isTelescope(itemstack)) {
+                ClientNetworking.sendActiveHand(hand, false);
                 if (ClientDataHolderVR.getInstance().vrSettings.seated &&
+                    ClientDataHolderVR.getInstance().vrSettings.aimDevice != VRSettings.AimDevice.HMD &&
                     (itemstack.getItem() instanceof BucketItem || itemstack.getItem() instanceof BoatItem))
                 {
-                    // these need to aim from the head or they mismatch
-                    ClientNetworking.sendActiveBodyPart(VRBodyPart.HEAD, true);
-                } else {
-                    ClientNetworking.sendActiveHand(hand, false);
+                    // these need to aim from the real position, since the server would try to aim from the
+                    // visual seated arm position
+                    ClientNetworking.overrideAimPos(
+                        ClientDataHolderVR.getInstance().vrPlayer.getVRDataWorld().getController(0).getPosition());
                 }
             } else {
                 // no telescope use in standing vr
@@ -536,15 +545,26 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
     private void vivecraft$sendActiveHandStartReset(CallbackInfo ci) {
         if (VRState.VR_RUNNING) {
             ClientNetworking.resetActiveBodyPart();
+            ClientNetworking.resetAim(0);
         }
     }
 
-    @WrapOperation(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;)V"))
-    private void vivecraft$swingArmUse(LocalPlayer instance, InteractionHand hand, Operation<Void> original) {
+    @WrapOperation(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/component/SwingAnimation;Z)Z"))
+    private boolean vivecraft$swingArmUse(
+        LocalPlayer instance, InteractionHand hand, SwingAnimation animation, boolean sendToSwingingEntity,
+        Operation<Boolean> original)
+    {
         if (VRState.VR_RUNNING) {
             ClientDataHolderVR.getInstance().swingType = VRFirstPersonArmSwing.USE;
         }
-        original.call(instance, hand);
+        return original.call(instance, hand, animation, sendToSwingingEntity);
+    }
+
+    @ModifyExpressionValue(method = "startUseItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;isEmpty()Z"))
+    private boolean vivecraft$noUseWithRoomscaleBow(boolean isEmpty) {
+        // if the roomscale bow is held, do not trigger the gamemode.useItem
+        // this makes it behave as if an empty hand would interact
+        return isEmpty || (VRState.VR_RUNNING && ClientDataHolderVR.getInstance().bowTracker.isActive(this.player));
     }
 
     @Inject(method = "tick", at = @At("HEAD"))
@@ -726,14 +746,6 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         return !VRState.VR_RUNNING;
     }
 
-    @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;swing(Lnet/minecraft/world/InteractionHand;)V"))
-    private void vivecraft$swingArmDrop(LocalPlayer instance, InteractionHand hand, Operation<Void> original) {
-        if (VRState.VR_RUNNING) {
-            ClientDataHolderVR.getInstance().swingType = VRFirstPersonArmSwing.ATTACK;
-        }
-        original.call(instance, hand);
-    }
-
     @ModifyExpressionValue(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/KeyMapping;isDown()Z", ordinal = 2))
     private boolean vivecraft$useKeyOverride(boolean useKeyDown) {
         if (!VRState.VR_RUNNING || ClientDataHolderVR.getInstance().vrSettings.seated) {
@@ -741,11 +753,6 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         } else {
             return useKeyDown || ClientDataHolderVR.getInstance().isTrackerUsingItem(this.player);
         }
-    }
-
-    @WrapWithCondition(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;startUseItem()V"))
-    private boolean vivecraft$noUseWithRoomscaleBow(Minecraft instance) {
-        return !VRState.VR_RUNNING || !ClientDataHolderVR.getInstance().bowTracker.isActive(this.player);
     }
 
     @WrapOperation(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;releaseUsingItem(Lnet/minecraft/world/entity/player/Player;)V"))
@@ -759,12 +766,6 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         if (VRState.VR_RUNNING) {
             ClientNetworking.resetActiveBodyPart();
         }
-    }
-
-    @Inject(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;startAttack()Z"))
-    private void vivecraft$markAttackKeyDown(CallbackInfo ci) {
-        // detect, if the attack button was used to destroy blocks
-        this.vivecraft$attackKeyDown = true;
     }
 
     @ModifyExpressionValue(method = "handleKeybinds", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/MouseHandler;isMouseGrabbed()Z"))
@@ -790,6 +791,11 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
         }
     }
 
+    @ModifyReturnValue(method = "getLastInputType", at = @At("RETURN"))
+    private InputType vivecraft$overrideLastInputType(InputType lastInputType) {
+        return this.vivecraft$lastInputTypeOverride != null ? this.vivecraft$lastInputTypeOverride : lastInputType;
+    }
+
     /**
      * switches the VR state
      *
@@ -813,10 +819,10 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
                 if (!ClientDataHolderVR.getInstance().vrSettings.seated || this.gui.screen() != null ||
                     this.level == null)
                 {
-                    InputConstants.grabOrReleaseMouse(this.window, GLFW.GLFW_CURSOR_NORMAL,
-                        this.mouseHandler.xpos(), this.mouseHandler.ypos());
-                    this.mouseHandler.onMove(this.window.handle(), this.mouseHandler.xpos(),
-                        this.mouseHandler.ypos());
+                    InputConstants.releaseMouse(this.window,
+                        this.mouseHandler.xpos, this.mouseHandler.ypos);
+                    this.mouseHandler.onMove(this.window.handle(), this.mouseHandler.xpos,
+                        this.mouseHandler.ypos, 0, 0);
                 }
                 if (ClientDataHolderVR.getInstance().vrSettings.displayMirrorMode == VRSettings.MirrorMode.OFF) {
                     // make sure this is shown at lest once when the text is disabled
@@ -846,19 +852,18 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
                 }
 
                 // scale vr mouse position to the window position
-                double mouseX = this.mouseHandler.xpos() / (double) GuiHandler.GUI_WIDTH * this.window.getScreenWidth();
+                double mouseX = this.mouseHandler.xpos / (double) GuiHandler.GUI_WIDTH * this.window.getScreenWidth();
                 double mouseY =
-                    this.mouseHandler.ypos() / (double) GuiHandler.GUI_HEIGHT * this.window.getScreenHeight();
+                    this.mouseHandler.ypos / (double) GuiHandler.GUI_HEIGHT * this.window.getScreenHeight();
 
                 if (this.gui.screen() != null || this.level == null) {
                     // release mouse
-                    InputConstants.grabOrReleaseMouse(this.window, GLFW.GLFW_CURSOR_NORMAL, mouseX, mouseY);
-                    this.mouseHandler.onMove(this.window.handle(), mouseX, mouseY);
+                    InputConstants.releaseMouse(this.window, mouseX, mouseY);
+                    this.mouseHandler.onMove(this.window.handle(), mouseX, mouseY, 0, 0);
                     this.mouseHandler.releaseMouse();
                 } else {
                     // grab mouse when in a menu
-                    InputConstants.grabOrReleaseMouse(this.window, GLFW.GLFW_CURSOR_DISABLED, mouseX,
-                        mouseY);
+                    InputConstants.grabMouse(this.window, mouseX, mouseY);
                     this.mouseHandler.grabMouse();
                 }
                 // unpress any keys we simulated for VR
@@ -895,5 +900,11 @@ public abstract class MinecraftVRMixin implements MinecraftExtension {
     @Override
     public float vivecraft$getPartialTick() {
         return this.deltaTracker.getGameTimeDeltaPartialTick(false);
+    }
+
+    @Unique
+    @Override
+    public void vivecraft$setLastInputTypeOverride(@Nullable InputType inputTypeOverride) {
+        this.vivecraft$lastInputTypeOverride = inputTypeOverride;
     }
 }

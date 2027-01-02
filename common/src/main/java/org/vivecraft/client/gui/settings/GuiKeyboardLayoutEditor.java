@@ -75,67 +75,67 @@ public class GuiKeyboardLayoutEditor extends Screen {
                 continue;
             }
             int y = key.y() < 0 ? layout.rows() - key.y() : key.y();
-            this.addRenderableWidget(new Button.Builder(key.label(), p -> {
-                if (key.isShift()) {
-                    this.setShift(!this.isShift);
-                }
-            })
+            this.addRenderableWidget(Button.builder(key.label(), p -> {
+                    if (key.isShift()) {
+                        this.setShift(!this.isShift);
+                    }
+                })
                 .size(key.width() * buttonWidth + (key.width() - 1) * spacing, 20)
                 .pos(xMargin + key.x() * (buttonWidth + spacing), yMargin + (y - 1) * (20 + spacing))
                 .build()).active = key.id() == KeyboardKeys.SHIFT_1.id();
         }
 
-        this.addRenderableWidget(new Button.Builder(Component.literal("+"), p -> {
-            if (this.isShift) {
-                dh.vrSettings.keyboardKeysShift += "\u0000".repeat(layout.columns());
-            } else {
-                dh.vrSettings.keyboardKeys += "\u0000".repeat(layout.columns());
-            }
-            dh.vrSettings.saveOptions();
-            this.reinit = true;
-            KeyboardHandler.reinitKeyboard();
-        })
+        this.addRenderableWidget(Button.builder(Component.literal("+"), p -> {
+                if (this.isShift) {
+                    dh.vrSettings.keyboardKeysShift += "\u0000".repeat(layout.columns());
+                } else {
+                    dh.vrSettings.keyboardKeys += "\u0000".repeat(layout.columns());
+                }
+                dh.vrSettings.saveOptions();
+                this.reinit = true;
+                KeyboardHandler.reinitKeyboard();
+            })
             .size(buttonWidth, 20)
             .pos((layout.columns() + 2) * (buttonWidth + spacing) + xMargin, yMargin + 3 * (20 + spacing))
             .tooltip(Tooltip.create(Component.translatable("vivecraft.options.screen.addkeyboardrow.tooltip")))
             .build()).active = layout.rows() < KeyboardKeys.MAX_ROWS;
 
-        this.addRenderableWidget(new Button.Builder(Component.literal("-"), p -> {
-            if (this.isShift) {
-                dh.vrSettings.keyboardKeysShift = dh.vrSettings.keyboardKeysShift.substring(0,
-                    dh.vrSettings.keyboardKeysShift.length() - layout.columns());
-            } else {
-                dh.vrSettings.keyboardKeys = dh.vrSettings.keyboardKeys.substring(0,
-                    dh.vrSettings.keyboardKeys.length() - layout.columns());
-            }
-            dh.vrSettings.saveOptions();
-            this.reinit = true;
-            KeyboardHandler.reinitKeyboard();
-        })
+        this.addRenderableWidget(Button.builder(Component.literal("-"), p -> {
+                if (this.isShift) {
+                    dh.vrSettings.keyboardKeysShift = dh.vrSettings.keyboardKeysShift.substring(0,
+                        dh.vrSettings.keyboardKeysShift.length() - layout.columns());
+                } else {
+                    dh.vrSettings.keyboardKeys = dh.vrSettings.keyboardKeys.substring(0,
+                        dh.vrSettings.keyboardKeys.length() - layout.columns());
+                }
+                dh.vrSettings.saveOptions();
+                this.reinit = true;
+                KeyboardHandler.reinitKeyboard();
+            })
             .size(buttonWidth, 20)
             .pos((layout.columns() + 3) * (buttonWidth + spacing) + xMargin, yMargin + 3 * (20 + spacing))
             .tooltip(Tooltip.create(Component.translatable("vivecraft.options.screen.removekeyboardrow.tooltip")))
             .build()).active = layout.rows() > KeyboardKeys.ROWS;
 
-        this.addRenderableWidget(new Button.Builder(
-            Component.translatable("vivecraft.options.screen.loadkeyboardlayout.button"), button ->
-            this.minecraft.gui.setScreen(GuiActiveKeyboardLayoutSelector.getSelectionScreen(this,
-                keyboard -> !keyboard.id().equals("custom"),
-                keyboard -> {
-                    VRSettings.KeyboardLayout newLayout =
-                        keyboard == null ? dh.vrSettings.keyboardLayouts.get("en_us") : keyboard;
-                    dh.vrSettings.keyboardKeys = newLayout.regular().get();
-                    dh.vrSettings.keyboardKeysShift = newLayout.shift().get();
-                    dh.vrSettings.saveOptions();
-                    this.reinit = true;
-                    this.isShift = false;
-                    KeyboardHandler.reinitKeyboard();
-                }, true)))
+        this.addRenderableWidget(Button.builder(
+                Component.translatable("vivecraft.options.screen.loadkeyboardlayout.button"), button ->
+                    this.minecraft.gui.setScreen(GuiActiveKeyboardLayoutSelector.getSelectionScreen(this,
+                        keyboard -> !keyboard.id().equals("custom"),
+                        keyboard -> {
+                            VRSettings.KeyboardLayout newLayout =
+                                keyboard == null ? dh.vrSettings.keyboardLayouts.get("en_us") : keyboard;
+                            dh.vrSettings.keyboardKeys = newLayout.regular().get();
+                            dh.vrSettings.keyboardKeysShift = newLayout.shift().get();
+                            dh.vrSettings.saveOptions();
+                            this.reinit = true;
+                            this.isShift = false;
+                            KeyboardHandler.reinitKeyboard();
+                        }, true)))
             .bounds(this.width / 2 - 155, this.height - 30, 150, 20)
             .build());
 
         this.addRenderableWidget(
-            new Button.Builder(Component.translatable("gui.back"), p -> onClose())
+            Button.builder(Component.translatable("gui.back"), p -> onClose())
                 .bounds(this.width / 2 + 5, this.height - 30, 150, 20)
                 .build());
     }
@@ -148,13 +148,13 @@ public class GuiKeyboardLayoutEditor extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         if (this.reinit) {
             this.init();
             this.reinit = false;
         }
         graphics.centeredText(this.font, this.getTitle(), this.width / 2, 15, 0xFFFFFFFF);
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
     }
 
     @Override

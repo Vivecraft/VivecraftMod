@@ -118,7 +118,7 @@ public class PostProcessRenderState {
                 } else {
                     this.fovReduction = this.fovReduction + 0.01F;
                 }
-                this.fovReduction = Mth.clamp(this.fovReduction, dataHolder.vrSettings.fovReductionMin, 0.8F);
+                this.fovReduction = Math.clamp(this.fovReduction, dataHolder.vrSettings.fovReductionMin, 0.8F);
             } else {
                 this.fovReduction = 1.0F;
             }

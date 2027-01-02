@@ -2,10 +2,10 @@ package org.vivecraft.client_vr.render.helpers;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -14,6 +14,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.WindowRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
@@ -48,7 +49,7 @@ public class RenderHelper {
     public static final Identifier BLACK_TEXTURE = Identifier.parse("vivecraft:textures/black.png");
 
     public static GpuTextureView getGpuTexture(Identifier identifier) {
-        return MC.getTextureManager().getTexture(identifier).getTextureView();
+        return MC.getTextureManager().getTexture(identifier).textureView();
     }
 
     /**
@@ -208,10 +209,16 @@ public class RenderHelper {
         int backupGuiScale = GuiHandler.GUI_SCALE_FACTOR;
         GuiHandler.GUI_SCALE_FACTOR = (int) guiScale;
 
+        // also set the window scale, since that is used to make the projection matrix
+        WindowRenderState windowState = MC.gameRenderer.gameRenderState().windowRenderState;
+        int backupWindowGuiScale = windowState.guiScale;
+        windowState.guiScale = (int) guiScale;
+
         GuiRenderHelper.renderScreen(screen);
 
         // reset gui scale
         GuiHandler.GUI_SCALE_FACTOR = backupGuiScale;
+        windowState.guiScale = backupWindowGuiScale;
 
         if (DATA_HOLDER.vrSettings.guiMipmaps) {
             // update mipmaps for Gui layer

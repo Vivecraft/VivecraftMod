@@ -12,7 +12,6 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -39,7 +38,7 @@ public abstract class PauseScreenVRMixin extends Screen {
             return;
         }
 
-        rowHelper.addChild(new Button.Builder(Component.translatable("vivecraft.gui.chat"),
+        rowHelper.addChild(Button.builder(Component.translatable("vivecraft.gui.chat"),
             (p) -> this.minecraft.gui.setScreen(new ChatScreen("", false))).width(48).build());
     }
 
@@ -60,7 +59,7 @@ public abstract class PauseScreenVRMixin extends Screen {
                 .withTootip()
                 .build();
         } else {
-            commands = new Button.Builder(Component.translatable("vivecraft.gui.commands"),
+            commands = Button.builder(Component.translatable("vivecraft.gui.commands"),
                 (p) -> this.minecraft.gui.setScreen(new GuiQuickCommandsInGame(this))).width(56).build();
         }
         rowHelper.addChild(commands);
@@ -76,20 +75,20 @@ public abstract class PauseScreenVRMixin extends Screen {
     }
 
     // use the disconnect button as an anchor, and shift by -3 to shift before the addChild call
-    @Inject(method = "createPauseMenu", at = @At(value = "FIELD", opcode = Opcodes.PUTFIELD, target = "Lnet/minecraft/client/gui/screens/PauseScreen;disconnectButton:Lnet/minecraft/client/gui/components/Button;", shift = At.Shift.BY, by = -3))
+    @Inject(method = "createPauseMenu", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/reporting/DraftIconButton;<init>(IILnet/minecraft/network/chat/Component;Lnet/minecraft/client/gui/components/Button$OnPress;Lnet/minecraft/client/gui/components/Tooltip;Ljava/util/function/Predicate;)V"))
     private void vivecraft$addLowerButtons(CallbackInfo ci, @Local GridLayout.RowHelper rowHelper) {
         if (!VRState.VR_INITIALIZED || !ClientDataHolderVR.getInstance().vrSettings.modifyPauseMenu) {
             return;
         }
         GridLayout gridWidgetOverlay_Profiler = new GridLayout();
         GridLayout.RowHelper rowHelperOverlay_Profiler = gridWidgetOverlay_Profiler.createRowHelper(2);
-        rowHelperOverlay_Profiler.addChild(new Button.Builder(Component.translatable("vivecraft.gui.overlay"),
+        rowHelperOverlay_Profiler.addChild(Button.builder(Component.translatable("vivecraft.gui.overlay"),
             (p) -> {
                 this.minecraft.debugEntries.toggleDebugOverlay();
                 this.minecraft.gui.setScreen(null);
             }).width(48).build(), LayoutSettings.defaults().paddingRight(2));
 
-        rowHelperOverlay_Profiler.addChild(new Button.Builder(Component.translatable("vivecraft.gui.profiler"),
+        rowHelperOverlay_Profiler.addChild(Button.builder(Component.translatable("vivecraft.gui.profiler"),
             (p) -> {
                 this.minecraft.getDebugOverlay().toggleProfilerChart();
                 this.minecraft.gui.setScreen(null);
@@ -97,7 +96,7 @@ public abstract class PauseScreenVRMixin extends Screen {
 
         rowHelper.addChild(gridWidgetOverlay_Profiler);
 
-        rowHelper.addChild(new Button.Builder(Component.translatable("vivecraft.gui.screenshot"),
+        rowHelper.addChild(Button.builder(Component.translatable("vivecraft.gui.screenshot"),
             (p) -> {
                 this.minecraft.gui.setScreen(null);
                 ClientDataHolderVR.getInstance().grabScreenShot = true;
@@ -107,12 +106,12 @@ public abstract class PauseScreenVRMixin extends Screen {
             if (ClientDataHolderVR.getInstance().vr.hasFBT() ||
                 ClientDataHolderVR.getInstance().vr.getTrackers().size() >= 3)
             {
-                rowHelper.addChild(new Button.Builder(
-                    Component.translatable("vivecraft.options.screen.fbtcalibration.button"),
-                    (p) -> this.minecraft.gui.setScreen(new FBTCalibrationScreen(this)))
+                rowHelper.addChild(Button.builder(
+                        Component.translatable("vivecraft.options.screen.fbtcalibration.button"),
+                        (p) -> this.minecraft.gui.setScreen(new FBTCalibrationScreen(this)))
                     .width(98).build());
             } else {
-                rowHelper.addChild(new Button.Builder(Component.translatable("vivecraft.gui.calibrateheight"),
+                rowHelper.addChild(Button.builder(Component.translatable("vivecraft.gui.calibrateheight"),
                     (p) -> {
                         AutoCalibration.calibrateManual();
                         ClientDataHolderVR.getInstance().vrSettings.saveOptions();
@@ -122,7 +121,7 @@ public abstract class PauseScreenVRMixin extends Screen {
         }
 
         if (ClientDataHolderVR.getInstance().katVr) {
-            rowHelper.addChild(new Button.Builder(Component.translatable("vivecraft.gui.alignkatwalk"),
+            rowHelper.addChild(Button.builder(Component.translatable("vivecraft.gui.alignkatwalk"),
                 (p) -> {
                     jkatvr.resetYaw(ClientDataHolderVR.getInstance().vrPlayer.vrdata_room_pre.hmd.getYaw());
                     this.minecraft.gui.setScreen(null);
@@ -132,7 +131,7 @@ public abstract class PauseScreenVRMixin extends Screen {
         if (ClientDataHolderVR.getInstance().vrSettings.displayMirrorMode == VRSettings.MirrorMode.THIRD_PERSON ||
             ClientDataHolderVR.getInstance().vrSettings.displayMirrorMode == VRSettings.MirrorMode.MIXED_REALITY)
         {
-            rowHelper.addChild(new Button.Builder(Component.translatable("vivecraft.gui.movethirdpersoncam"), (p) ->
+            rowHelper.addChild(Button.builder(Component.translatable("vivecraft.gui.movethirdpersoncam"), (p) ->
             {
                 if (!VRHotkeys.isMovingThirdPersonCam()) {
                     VRHotkeys.startMovingThirdPersonCam(1, VRHotkeys.Triggerer.MENUBUTTON);

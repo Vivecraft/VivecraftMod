@@ -54,10 +54,9 @@ public abstract class EditBoxVRMixin extends AbstractWidget {
         super(x, y, width, height, message);
     }
 
-    @Inject(method = "extractWidgetRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(III)I"))
+    @Inject(method = "extractWidgetRenderState", at = @At(value = "INVOKE", target = "Ljava/lang/Math;clamp(JII)I"))
     private void vivecraft$renderKeyboardHint(
-        GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci,
-        @Local String content)
+        GuiGraphicsExtractor graphics, CallbackInfo ci, @Local String content)
     {
         if (VRState.VR_RUNNING && !ClientDataHolderVR.getInstance().vrSettings.seated && !KeyboardHandler.SHOWING &&
             content.isEmpty() && !(Minecraft.getInstance().gui.screen() instanceof GuiKeyboardLayoutEditor))

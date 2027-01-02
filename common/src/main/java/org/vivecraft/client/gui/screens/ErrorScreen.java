@@ -31,22 +31,22 @@ public class ErrorScreen extends Screen implements ChangeableParentScreen {
         this.addRenderableWidget(
             new TextScrollWidget(this.width / 2 - 155, 30, 310, this.height - 30 - 36, this.error));
 
-        this.addRenderableWidget(new Button.Builder(Component.translatable("gui.back"), (p) ->
-            onClose())
+        this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), (p) ->
+                onClose())
             .pos(this.width / 2 + 5, this.height - 32)
             .size(150, 20)
             .build());
-        this.addRenderableWidget(new Button.Builder(Component.translatable("chat.copy.click"), (p) ->
-            Minecraft.getInstance().keyboardHandler.setClipboard(
-                this.title.getString() + "\n" + this.error.getString()))
+        this.addRenderableWidget(Button.builder(Component.translatable("chat.copy.click"), (p) ->
+                Minecraft.getInstance().keyboardHandler.setClipboard(
+                    this.title.getString() + "\n" + this.error.getString()))
             .pos(this.width / 2 - 155, this.height - 32)
             .size(150, 20)
             .build());
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(this.font, this.title, this.width / 2, 15, 0xFFFFFFFF);
     }
 

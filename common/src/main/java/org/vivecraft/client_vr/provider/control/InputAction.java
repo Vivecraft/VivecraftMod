@@ -2,8 +2,10 @@ package org.vivecraft.client_vr.provider.control;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import org.joml.Vector2f;
 import org.joml.Vector2fc;
+import org.lwjgl.sdl.SDLScancode;
 import org.vivecraft.Xplat;
 import org.vivecraft.client.VivecraftVRMod;
 import org.vivecraft.client_vr.ClientDataHolderVR;

@@ -15,7 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.TorchBlock;
 import org.apache.commons.lang3.tuple.Triple;
 import org.joml.*;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.sdl.SDLScancode;
 import org.vivecraft.api.client.data.CloseKeyboardContext;
 import org.vivecraft.api.client.data.RenderPass;
 import org.vivecraft.api.data.VRBodyPart;
@@ -27,7 +28,7 @@ import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.QuaternionfHistory;
 import org.vivecraft.client_vr.VRData;
 import org.vivecraft.client_vr.Vector3fHistory;
-import org.vivecraft.client_vr.extensions.GuiExtension;
+import org.vivecraft.client_vr.extensions.PlayerTabOverlayExtension;
 import org.vivecraft.client_vr.extensions.WindowExtension;
 import org.vivecraft.client_vr.gameplay.screenhandlers.GuiHandler;
 import org.vivecraft.client_vr.gameplay.screenhandlers.KeyboardHandler;
@@ -526,7 +527,7 @@ public abstract class MCVR<T extends InputAction> {
      * @return found KeyMapping or null if none was found
      */
     protected KeyMapping findKeyBinding(String name) {
-        return Stream.concat(Arrays.stream(this.mc.options.keyMappings), MOD.getHiddenKeyBindings().stream())
+        return Stream.concat(MOD.getNonHiddenKeybinds().stream(), MOD.getHiddenKeyBindings().stream())
             .filter((kb) -> name.equals(kb.getName())).findFirst().orElse(null);
     }
 
@@ -655,8 +656,8 @@ public abstract class MCVR<T extends InputAction> {
                     screenHeight--;
                 }
 
-                float hPos = (float) this.mc.mouseHandler.xpos() / (float) screenWidth * hRange - (hRange * 0.5F);
-                float vPos = (float) -this.mc.mouseHandler.ypos() / (float) screenHeight * vRange + (vRange * 0.5F);
+                float hPos = (float) this.mc.mouseHandler.xpos / (float) screenWidth * hRange - (hRange * 0.5F);
+                float vPos = (float) -this.mc.mouseHandler.ypos / (float) screenHeight * vRange + (vRange * 0.5F);
 
                 float rotStart = this.dh.vrSettings.keyholeX;
                 float rotSpeed = 20.0F * this.dh.vrSettings.xSensitivity;
@@ -665,7 +666,7 @@ public abstract class MCVR<T extends InputAction> {
 
                 // Scaled 0...1 from rotStart to FOV edge
                 float rotMul = (Math.abs(hPos) - rotStart) / (hRange * 0.5F - rotStart);
-                double xPos = this.mc.mouseHandler.xpos();
+                double xPos = this.mc.mouseHandler.xpos;
 
                 Vector3f hmdDir = this.getHmdVector();
 
@@ -685,19 +686,16 @@ public abstract class MCVR<T extends InputAction> {
 
                 float ySpeed = 0.5F * this.dh.vrSettings.ySensitivity;
 
-                this.aimPitch = Mth.clamp(this.aimPitch + vPos * ySpeed, -89.9F, 89.9F);
+                this.aimPitch = Math.clamp(this.aimPitch + vPos * ySpeed, -89.9F, 89.9F);
 
-                double screenX = xPos *
-                    (((WindowExtension) (Object) this.mc.getWindow()).vivecraft$getActualScreenWidth() /
-                        (double) screenWidth
-                    );
+                Vector2ic windowSize = ((WindowExtension) (Object) this.mc.getWindow()).vivecraft$getActualWindowSize();
+
+                double screenX = xPos * (windowSize.x() / (double) screenWidth);
                 double screenY = (screenHeight * 0.5F) *
-                    (((WindowExtension) (Object) this.mc.getWindow()).vivecraft$getActualScreenHeight() /
-                        (double) this.mc.getWindow().getScreenHeight()
-                    );
+                    (windowSize.y() / (double) this.mc.getWindow().getScreenHeight());
 
                 InputSimulator.setMousePos(screenX, screenY);
-                GLFW.glfwSetCursorPos(this.mc.getWindow().handle(), screenX, screenY);
+                SDLMouse.SDL_WarpMouseInWindow(this.mc.getWindow().handle(), (float) screenX, (float) screenY);
 
                 if (this.dh.vrSettings.aimDevice == VRSettings.AimDevice.CONTROLLER) {
                     temp.rotationY(Mth.DEG_TO_RAD * (-180.0F - hPos - this.hmdForwardYaw));
@@ -1017,8 +1015,8 @@ public abstract class MCVR<T extends InputAction> {
         if (MOD.keyMenuButton.consumeClick()) {
             // handle menu directly
             if (gui || !this.dh.kiosk) {
-                InputSimulator.pressKey(GLFW.GLFW_KEY_ESCAPE);
-                InputSimulator.releaseKey(GLFW.GLFW_KEY_ESCAPE);
+                InputSimulator.pressKey(SDLScancode.SDL_SCANCODE_ESCAPE);
+                InputSimulator.releaseKey(SDLScancode.SDL_SCANCODE_ESCAPE);
             }
 
             KeyboardHandler.hideOverlay(CloseKeyboardContext.FORCE);
@@ -1026,8 +1024,8 @@ public abstract class MCVR<T extends InputAction> {
 
         // player list
         if (MOD.keyTogglePlayerList.consumeClick()) {
-            ((GuiExtension) this.mc.gui).vivecraft$setShowPlayerList(
-                !((GuiExtension) this.mc.gui).vivecraft$getShowPlayerList());
+            ((PlayerTabOverlayExtension) this.mc.gui.hud.getTabList()).vivecraft$setShowPlayerList(
+                !((PlayerTabOverlayExtension) this.mc.gui.hud.getTabList()).vivecraft$getShowPlayerList());
         }
 
         // screenshot cam
@@ -1179,7 +1177,7 @@ public abstract class MCVR<T extends InputAction> {
         Map<String, ActionParams> actionParams = this.getSpecialActionParams();
 
         // iterate over all minecraft keys, and our hidden keys
-        for (KeyMapping keyMapping : Stream.concat(Arrays.stream(this.mc.options.keyMappings),
+        for (KeyMapping keyMapping : Stream.concat(MOD.getNonHiddenKeybinds().stream(),
             MOD.getHiddenKeyBindings().stream()).toList()) {
             ActionParams params = actionParams.getOrDefault(keyMapping.getName(), ActionParams.DEFAULT);
             T action = createAction(keyMapping, params.requirement(), params.type(),
@@ -1311,13 +1309,13 @@ public abstract class MCVR<T extends InputAction> {
     /**
      * handles any keyboard inputs that are specific to this MCVR implementation
      *
-     * @param key       GLFW key that is handled
-     * @param scanCode  scanCode of the handled key
+     * @param key       SDL scancode that is handled
+     * @param keyCode   SDL KeyCode of the handled key
      * @param action    if the key was pressed, released or repeated
      * @param modifiers key modifiers that are active
      * @return true if a key was handled
      */
-    public boolean handleKeyboardInputs(int key, int scanCode, int action, int modifiers) {
+    public boolean handleKeyboardInputs(int key, int keyCode, int action, int modifiers) {
         return false;
     }
 

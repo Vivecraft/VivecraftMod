@@ -6,6 +6,7 @@ import net.minecraft.core.*;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.*;
+import net.minecraft.world.clock.ClockInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.level.CardinalLighting;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,13 +28,15 @@ import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.joml.Vector3f;
+import org.vivecraft.client.utils.ClientUtils;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-public class FakeBlockAccess implements LevelReader, BlockAndTintGetter {
+public class FakeBlockAccess implements LevelReader, BlockAndTintGetter, NoiseBiomeResolver {
     private final int version;
     private final long seed;
     private final DimensionType dimensionType;
@@ -103,7 +107,8 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter {
                         return spatialAttributeInterpolator.applyAttributeLayer(
                             (EnvironmentAttribute) environmentAttribute, object);
                     } else {
-                        Holder<Biome> holder = this.biomeManager.getNoiseBiomeAtPosition(vec3.x, vec3.y, vec3.z);
+                        Holder<Biome> holder = this.biomeManager.getBiome(Mth.floor(vec3.x), Mth.floor(vec3.y),
+                            Mth.floor(vec3.z));
                         return holder.value().getAttributes()
                             .applyModifier((EnvironmentAttribute) environmentAttribute, object);
                     }
@@ -125,10 +130,32 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter {
             });
         }
 
-        this.dimensionType.timelines()
-            .forEach((timeline) -> builder.addTimelineLayer(timeline, (definition) -> renderer.time));
+        ClockInstance instance = new ClockInstance() {
+            @Override
+            public long totalTicks() {
+                return renderer.time;
+            }
 
-        int flashColor = ARGB.color(204, 204, 255);
+            @Override
+            public float partialTick() {
+                return ClientUtils.getCurrentPartialTick();
+            }
+
+            @Override
+            public float rate() {
+                return 0;
+            }
+
+            @Override
+            public boolean isPaused() {
+                return false;
+            }
+        };
+
+        this.dimensionType.timelines()
+            .forEach((timeline) -> builder.addTimelineLayer(timeline, (definition) -> instance));
+
+        Vector3f flashColor = new Vector3f(0.8F, 0.8F, 1.0F);
         builder.addTimeBasedLayer(EnvironmentAttributes.SKY_COLOR, (skyColor, cacheTickId) -> {
             if (renderer.getSkyFlashTime() <= 0) return skyColor;
             return ARGB.srgbLerp(0.22f, skyColor, flashColor);
@@ -218,7 +245,7 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter {
     @Override
     public BlockState getBlockState(BlockPos pos) {
         if (!checkCoords(pos)) {
-            return Blocks.BEDROCK.defaultBlockState();
+            return Blocks.AIR.defaultBlockState();
         }
 
         BlockState state = this.blocks[encodeCoords(pos)];
@@ -362,9 +389,9 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter {
         int yMoved = y + (int) this.effectiveGround / 4;
         int zMoved = z + this.zSize / 8;
         if (!checkCoords(x * 4, y * 4, z * 4)) {
-            xMoved = Mth.clamp(xMoved, 0, this.xSize / 4 - 1);
-            yMoved = Mth.clamp(yMoved, 0, (this.ySize - (int) this.effectiveGround) / 4 - 1);
-            zMoved = Mth.clamp(zMoved, 0, this.zSize / 4 - 1);
+            xMoved = Math.clamp(xMoved, 0, this.xSize / 4 - 1);
+            yMoved = Math.clamp(yMoved, 0, (this.ySize - (int) this.effectiveGround) / 4 - 1);
+            zMoved = Math.clamp(zMoved, 0, this.zSize / 4 - 1);
         }
         return Holder.direct(this.biomemap[(yMoved * (this.zSize / 4) + zMoved) * (this.xSize / 4) + xMoved]);
     }
@@ -389,14 +416,13 @@ public class FakeBlockAccess implements LevelReader, BlockAndTintGetter {
         return null; // uh?
     }
 
-    @Override
     public BiomeManager getBiomeManager() {
         return this.biomeManager;
     }
 
     @Override
-    public Holder<Biome> getUncachedNoiseBiome(int x, int y, int z) {
-        return null; // don't need this
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
+        return getNoiseBiome(x / 2, y / 2, z / 2);
     }
 
     @Override

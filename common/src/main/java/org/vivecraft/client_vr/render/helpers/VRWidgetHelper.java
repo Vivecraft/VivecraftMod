@@ -1,7 +1,7 @@
 package org.vivecraft.client_vr.render.helpers;
 
-import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -20,6 +20,7 @@ import org.vivecraft.client.utils.ClientUtils;
 import org.vivecraft.client_vr.ClientDataHolderVR;
 import org.vivecraft.client_vr.gameplay.trackers.CameraTracker;
 import org.vivecraft.client_vr.render.renderstates.CameraWidgetRenderState;
+import org.vivecraft.client_vr.render.renderstates.VRRenderState;
 import org.vivecraft.client_vr.render.rendertypes.VRRenderTypes;
 import org.vivecraft.client_vr.settings.VRHotkeys;
 import org.vivecraft.client_vr.settings.VRSettings;
@@ -43,10 +44,12 @@ public class VRWidgetHelper {
      * @param widgetState camera widget renderstate to use for rendering
      */
     public static void renderVRThirdPersonCamWidget(
-        SubmitNodeCollector output, CameraRenderState cameraState, CameraWidgetRenderState widgetState,
-        PoseStack poseStack)
+        SubmitNodeCollector output, VRRenderState vrState, CameraRenderState cameraState,
+        CameraWidgetRenderState widgetState, PoseStack poseStack)
     {
-        if (widgetState.visible) {
+        if (widgetState.visible &&
+            (vrState.currentPass == RenderPass.LEFT || vrState.currentPass == RenderPass.RIGHT))
+        {
             renderVRCameraWidget(output, cameraState, widgetState, poseStack,
                 () -> DATA_HOLDER.vrRenderer.framebufferMR.getColorTextureView(), (face) -> {
                     if (face == Direction.NORTH) {
@@ -66,10 +69,10 @@ public class VRWidgetHelper {
      * @param widgetState camera widget renderstate to use for rendering
      */
     public static void renderVRHandheldCameraWidget(
-        SubmitNodeCollector output, CameraRenderState cameraState, CameraWidgetRenderState widgetState,
-        PoseStack poseStack)
+        SubmitNodeCollector output, VRRenderState vrState, CameraRenderState cameraState,
+        CameraWidgetRenderState widgetState, PoseStack poseStack)
     {
-        if (widgetState.visible) {
+        if (widgetState.visible && vrState.currentPass != RenderPass.CAMERA) {
             renderVRCameraWidget(output, cameraState, widgetState, poseStack,
                 () -> {
                     if (VREffectsHelper.getNearOpaqueBlock(
@@ -94,7 +97,6 @@ public class VRWidgetHelper {
         CameraWidgetRenderState cameraState, @Nullable LocalPlayer player)
     {
         cameraState.visible = DATA_HOLDER.vrSettings.mixedRealityRenderCameraModel &&
-            (DATA_HOLDER.currentPass == RenderPass.LEFT || DATA_HOLDER.currentPass == RenderPass.RIGHT) &&
             (DATA_HOLDER.vrSettings.displayMirrorMode == VRSettings.MirrorMode.MIXED_REALITY ||
                 DATA_HOLDER.vrSettings.displayMirrorMode == VRSettings.MirrorMode.THIRD_PERSON
             ) && (!DATA_HOLDER.vrSettings.displayMirrorUseScreenshotCamera || !DATA_HOLDER.cameraTracker.isVisible());
@@ -122,7 +124,7 @@ public class VRWidgetHelper {
     public static void extractVRHandheldCameraWidget(
         CameraWidgetRenderState cameraState, @Nullable LocalPlayer player)
     {
-        cameraState.visible = DATA_HOLDER.currentPass != RenderPass.CAMERA && DATA_HOLDER.cameraTracker.isVisible();
+        cameraState.visible = DATA_HOLDER.cameraTracker.isVisible();
         if (cameraState.visible) {
             float scale = 0.25F;
 
@@ -215,7 +217,7 @@ public class VRWidgetHelper {
 
         // render camera display
         if (!widgetState.displayModelState.isEmpty() &&
-            !widgetState.displayModelState.layers[0].prepareQuadList().isEmpty())
+            !widgetState.displayModelState.layers[0].quads.all().isEmpty())
         {
             poseStack.pushPose();
             poseStack.translate(-0.5F, -0.5F, -0.5F);
@@ -223,7 +225,7 @@ public class VRWidgetHelper {
                 VRRenderTypes.entitySolidNoCardinalLight(displaySupFunc.get(), true),
                 (pose, consumer) -> {
                     // need to render this manually, because the uvs in the model are for the atlas texture, and not fullscreen
-                    for (BakedQuad bakedquad : widgetState.displayModelState.layers[0].prepareQuadList()) {
+                    for (BakedQuad bakedquad : widgetState.displayModelState.layers[0].quads.all()) {
                         if (displayFaceFunc.apply(bakedquad.direction()) != DisplayFace.NONE &&
                             bakedquad.materialInfo().sprite().contents().name().equals(TRANSPARENT_TEXTURE))
                         {

@@ -15,11 +15,11 @@ public class TextOnlyButton extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor graphics) {
         int textWidth = Minecraft.getInstance().font.width(this.getMessage());
         int textY = this.getY() + this.getHeight() / 2 - Minecraft.getInstance().font.lineHeight / 2 + 2;
 
-        int color = !this.active ? 0xFFA0A0A0 : (this.isHoveredOrFocused() ? 0xFF55FF55 : 0xFFFFFFFF);
+        int color = !this.active ? 0xFFA0A0A0 : (this.isHighlighted() ? 0xFF55FF55 : 0xFFFFFFFF);
 
         if (textWidth < this.getWidth()) {
             graphics.text(Minecraft.getInstance().font, this.getMessage(), this.getX(), textY, color);

@@ -118,7 +118,7 @@ public abstract class LivingEntityMixin extends Entity {
     /**
      * part of {@link #vivecraft$roomscaleShieldBlockingItem}
      */
-    @ModifyArg(method = "applyItemBlocking", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/component/BlocksAttacks;resolveBlockedDamage(Lnet/minecraft/world/damagesource/DamageSource;FD)F"))
+    @ModifyArg(method = "applyItemBlocking", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/component/BlocksAttacks;resolveBlockedDamage(Lnet/minecraft/world/damagesource/DamageSource;FD)Ljava/util/Optional;"))
     private double vivecraft$roomscaleShieldBlockingAngle(
         double blockAngle, @Share("roomscaleBlockAngle") LocalDoubleRef roomscaleBlockAngle)
     {
@@ -140,7 +140,7 @@ public abstract class LivingEntityMixin extends Entity {
     /**
      * dummy to be overridden in {@link ServerPlayerMixin}
      */
-    @ModifyVariable(method = "hurtServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;applyItemBlocking(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)F", shift = At.Shift.AFTER))
+    @ModifyVariable(method = "hurtServer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;applyItemBlocking(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)Ljava/util/Optional;", shift = At.Shift.AFTER))
     protected ItemStack vivecraft$roomscaleShieldActualBlockingItemHurt(ItemStack original) {
         return original;
     }

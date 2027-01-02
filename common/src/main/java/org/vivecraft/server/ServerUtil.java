@@ -1,21 +1,26 @@
 package org.vivecraft.server;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.*;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.DoubleArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.blocks.BlockInput;
 import net.minecraft.commands.arguments.blocks.BlockStateArgument;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionfc;
@@ -204,7 +209,7 @@ public class ServerUtil {
     {
         // reload command
         dispatcher.register(Commands.literal("vivecraft-server-config")
-            .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
+            .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS))
             .then(Commands.literal("reload")
                 .executes(context -> {
                     ServerConfig.init((action, path, incorrectValue, correctedValue) -> {
@@ -233,16 +238,16 @@ public class ServerUtil {
             String argumentName;
             if (clazz == Integer.class) {
                 argumentName = "int";
-                argument = IntegerArgumentType.integer();
+                argument = IntegerArgument.integer();
             } else if (clazz == Double.class) {
                 argumentName = "double";
-                argument = DoubleArgumentType.doubleArg();
+                argument = DoubleArgument.doubleArg();
             } else if (clazz == Boolean.class) {
                 argumentName = "bool";
-                argument = BoolArgumentType.bool();
+                argument = BooleanArgument.bool();
             } else {
                 argumentName = "string";
-                argument = StringArgumentType.string();
+                argument = StringArgument.string();
             }
 
             LiteralArgumentBuilder<CommandSourceStack> baseCommand = Commands.literal(setting.getPath());
@@ -251,14 +256,14 @@ public class ServerUtil {
             if (setting instanceof ConfigBuilder.InListValue<?> inListValue) {
                 baseCommand.then(Commands.literal("set")
                     .then(Commands.argument(argumentName, argument)
-                        .suggests((context, builder) -> {
+                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                             for (var value : inListValue.getValidValues()) {
                                 if (value.toString().toLowerCase().contains(builder.getRemainingLowerCase())) {
                                     builder.suggest(value.toString());
                                 }
                             }
                             return builder.buildFuture();
-                        })
+                        }))
                         .executes(context -> {
                             Object newValue = context.getArgument(argumentName, clazz);
                             if (inListValue.getValidValues().contains(newValue)) {
@@ -282,14 +287,14 @@ public class ServerUtil {
             } else if (setting instanceof ConfigBuilder.EnumValue<?> enumValue) {
                 baseCommand.then(Commands.literal("set")
                     .then(Commands.argument(argumentName, argument)
-                        .suggests((context, builder) -> {
+                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                             for (var value : enumValue.getValidValues()) {
                                 if (value.toString().toLowerCase().contains(builder.getRemainingLowerCase())) {
                                     builder.suggest(value.toString());
                                 }
                             }
                             return builder.buildFuture();
-                        })
+                        }))
                         .executes(context -> {
                             Object newValue = context.getArgument(argumentName, String.class);
                             Object newEnumValue = enumValue.getEnumValue(newValue);
@@ -330,7 +335,7 @@ public class ServerUtil {
             } else {
                 ConfigBuilder.ConfigValue<List<? extends String>> listConfig = setting;
                 baseCommand.then(Commands.literal("add")
-                    .then(Commands.argument("block", BlockStateArgument.block(buildContext))
+                    .then(Commands.argument("block", BlockStateArgument.block())
                         .executes(context -> {
                             try {
                                 String newValue = BuiltInRegistries.BLOCK.getKey(
@@ -356,15 +361,15 @@ public class ServerUtil {
                     )
                 );
                 baseCommand.then(Commands.literal("remove")
-                    .then(Commands.argument("block", StringArgumentType.greedyString())
-                        .suggests((context, builder) -> {
+                    .then(Commands.argument("block", StringArgument.greedyString())
+                        .suggests(SuggestionProviders.serverOnly((server, context, builder) -> {
                             for (String block : listConfig.get()) {
                                 if (block.contains(builder.getRemaining())) {
                                     builder.suggest(block);
                                 }
                             }
                             return builder.buildFuture();
-                        })
+                        }))
                         .executes(context -> {
                             String newValue = context.getArgument("block", String.class);
                             List<? extends String> list = listConfig.get();
@@ -406,7 +411,7 @@ public class ServerUtil {
             );
 
             dispatcher.register(Commands.literal("vivecraft-server-config")
-                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER))
+                .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS))
                 .then(baseCommand)
             );
         }

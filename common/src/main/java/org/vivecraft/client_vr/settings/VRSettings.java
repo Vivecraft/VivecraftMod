@@ -15,11 +15,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLKeyboard;
+import org.lwjgl.sdl.SDLScancode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.vivecraft.Xloader;
@@ -274,6 +274,8 @@ public class VRSettings {
     // Control
     @SettingField(VrOptions.REVERSE_HANDS)
     public boolean reverseHands = false;
+    @SettingField(VrOptions.SWAP_CONTROLS)
+    public boolean swapControls = true;
     @SettingField(VrOptions.REVERSE_BOW)
     public boolean reverseShootingEye = false;
     @SettingField(VrOptions.AIM_DEVICE)
@@ -635,6 +637,8 @@ public class VRSettings {
     public boolean radialModeHold = true;
     @SettingField(VrOptions.RADIAL_REPEAT)
     public boolean radialRepeat = true;
+    @SettingField(VrOptions.RADIAL_SHOW_ITEMS)
+    public boolean radialShowItems = true;
     @SettingField(VrOptions.RADIAL_NUMBER)
     public int vrRadialButtons = 8;
     @SettingField(VrOptions.PHYSICAL_KEYBOARD)
@@ -1502,7 +1506,7 @@ public class VRSettings {
 
             float actualValue = Objects.requireNonNullElse(vrOption.setOptionFloatValue(newValue), newValue);
             if (this.overrides.hasSetting(vrOption)) {
-                actualValue = Mth.clamp(actualValue, this.overrides.getSetting(vrOption).getValueMin(),
+                actualValue = Math.clamp(actualValue, this.overrides.getSetting(vrOption).getValueMin(),
                     this.overrides.getSetting(vrOption).getValueMax());
             }
 
@@ -1737,6 +1741,7 @@ public class VRSettings {
         AUTO_CLOSE_KEYBOARD(OptionType.BOOLEAN), // Close Keyboard on Screenchange
         RADIAL_MODE_HOLD("vivecraft.options.hold", "vivecraft.options.press"), // Radial Menu Mode
         RADIAL_REPEAT(OptionType.BOOLEAN), // repeat last radial action
+        RADIAL_SHOW_ITEMS(OptionType.BOOLEAN), // show item names on hotbar slot buttons
         RADIAL_NUMBER(4, 14, 2, 0), // number of radial buttons
         PHYSICAL_KEYBOARD("vivecraft.options.keyboard.physical",
             "vivecraft.options.keyboard.pointer") { // Keyboard Type
@@ -2039,6 +2044,7 @@ public class VRSettings {
         ALLOW_CRAWLING(OptionType.BOOLEAN), // Roomscale Crawling
         LIMIT_TELEPORT(OptionType.BOOLEAN), // Limit in Survival
         REVERSE_HANDS(OptionType.BOOLEAN), // Reverse Hands
+        SWAP_CONTROLS(OptionType.BOOLEAN),
         REVERSE_BOW(OptionType.BOOLEAN), // Reverses Roomscale Bow Aiming
         AIM_DEVICE, // what device to use, to aim the crosshair with
         STENCIL_ON(OptionType.BOOLEAN) { // Use Eye Stencil
@@ -2516,7 +2522,7 @@ public class VRSettings {
                     SoundManager soundManager = Minecraft.getInstance().getSoundManager();
                     soundManager.reload();
                     // need to manually play this, since a reload cancels all sounds
-                    soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
                 }
             }
         },
@@ -2720,11 +2726,11 @@ public class VRSettings {
         }
 
         public double normalizeValue(float value) {
-            return Mth.clamp((this.snapToStep(value) - this.valueMin) / (this.valueMax - this.valueMin), 0.0F, 1.0F);
+            return Math.clamp((this.snapToStep(value) - this.valueMin) / (this.valueMax - this.valueMin), 0.0F, 1.0F);
         }
 
         public double denormalizeValue(float value) {
-            return this.snapToStep(this.valueMin + (this.valueMax - this.valueMin) * Mth.clamp(value, 0.0F, 1.0F));
+            return this.snapToStep(this.valueMin + (this.valueMax - this.valueMin) * Math.clamp(value, 0.0F, 1.0F));
         }
     }
 
@@ -2829,7 +2835,7 @@ public class VRSettings {
     private String getSystemKeys(Function<String, String> mapper, String fallback) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < this.keyboardCodes.length; i++) {
-            String k = GLFW.glfwGetKeyName(this.keyboardCodes[i], -1);
+            String k = SDLKeyboard.SDL_GetScancodeName(this.keyboardCodes[i]);
             sb.append(k != null ? mapper.apply(k).charAt(0) : fallback.charAt(i));
         }
         return sb.toString();
@@ -2838,58 +2844,58 @@ public class VRSettings {
     public int[] getKeyboardCodesDefault() {
         // Some keys in the in-game keyboard don't have assignable key codes
         int[] out = new int[]{
-            GLFW.GLFW_KEY_GRAVE_ACCENT,
-            GLFW.GLFW_KEY_1,
-            GLFW.GLFW_KEY_2,
-            GLFW.GLFW_KEY_3,
-            GLFW.GLFW_KEY_4,
-            GLFW.GLFW_KEY_5,
-            GLFW.GLFW_KEY_6,
-            GLFW.GLFW_KEY_7,
-            GLFW.GLFW_KEY_8,
-            GLFW.GLFW_KEY_9,
-            GLFW.GLFW_KEY_0,
-            GLFW.GLFW_KEY_MINUS,
-            GLFW.GLFW_KEY_EQUAL,
-            GLFW.GLFW_KEY_Q,
-            GLFW.GLFW_KEY_W,
-            GLFW.GLFW_KEY_E,
-            GLFW.GLFW_KEY_R,
-            GLFW.GLFW_KEY_T,
-            GLFW.GLFW_KEY_Y,
-            GLFW.GLFW_KEY_U,
-            GLFW.GLFW_KEY_I,
-            GLFW.GLFW_KEY_O,
-            GLFW.GLFW_KEY_P,
-            GLFW.GLFW_KEY_LEFT_BRACKET,
-            GLFW.GLFW_KEY_RIGHT_BRACKET,
-            GLFW.GLFW_KEY_BACKSLASH,
-            GLFW.GLFW_KEY_A,
-            GLFW.GLFW_KEY_S,
-            GLFW.GLFW_KEY_D,
-            GLFW.GLFW_KEY_F,
-            GLFW.GLFW_KEY_G,
-            GLFW.GLFW_KEY_H,
-            GLFW.GLFW_KEY_J,
-            GLFW.GLFW_KEY_K,
-            GLFW.GLFW_KEY_L,
-            GLFW.GLFW_KEY_SEMICOLON,
-            GLFW.GLFW_KEY_APOSTROPHE,
-            GLFW.GLFW_KEY_UNKNOWN, // colon
-            GLFW.GLFW_KEY_UNKNOWN, // quote
-            GLFW.GLFW_KEY_Z,
-            GLFW.GLFW_KEY_X,
-            GLFW.GLFW_KEY_C,
-            GLFW.GLFW_KEY_V,
-            GLFW.GLFW_KEY_B,
-            GLFW.GLFW_KEY_N,
-            GLFW.GLFW_KEY_M,
-            GLFW.GLFW_KEY_COMMA,
-            GLFW.GLFW_KEY_PERIOD,
-            GLFW.GLFW_KEY_SLASH,
-            GLFW.GLFW_KEY_UNKNOWN, // question mark
-            GLFW.GLFW_KEY_UNKNOWN, // less than
-            GLFW.GLFW_KEY_UNKNOWN // greater than
+            SDLScancode.SDL_SCANCODE_GRAVE,
+            SDLScancode.SDL_SCANCODE_1,
+            SDLScancode.SDL_SCANCODE_2,
+            SDLScancode.SDL_SCANCODE_3,
+            SDLScancode.SDL_SCANCODE_4,
+            SDLScancode.SDL_SCANCODE_5,
+            SDLScancode.SDL_SCANCODE_6,
+            SDLScancode.SDL_SCANCODE_7,
+            SDLScancode.SDL_SCANCODE_8,
+            SDLScancode.SDL_SCANCODE_9,
+            SDLScancode.SDL_SCANCODE_0,
+            SDLScancode.SDL_SCANCODE_MINUS,
+            SDLScancode.SDL_SCANCODE_EQUALS,
+            SDLScancode.SDL_SCANCODE_Q,
+            SDLScancode.SDL_SCANCODE_W,
+            SDLScancode.SDL_SCANCODE_E,
+            SDLScancode.SDL_SCANCODE_R,
+            SDLScancode.SDL_SCANCODE_T,
+            SDLScancode.SDL_SCANCODE_Y,
+            SDLScancode.SDL_SCANCODE_U,
+            SDLScancode.SDL_SCANCODE_I,
+            SDLScancode.SDL_SCANCODE_O,
+            SDLScancode.SDL_SCANCODE_P,
+            SDLScancode.SDL_SCANCODE_LEFTBRACKET,
+            SDLScancode.SDL_SCANCODE_RIGHTBRACKET,
+            SDLScancode.SDL_SCANCODE_BACKSLASH,
+            SDLScancode.SDL_SCANCODE_A,
+            SDLScancode.SDL_SCANCODE_S,
+            SDLScancode.SDL_SCANCODE_D,
+            SDLScancode.SDL_SCANCODE_F,
+            SDLScancode.SDL_SCANCODE_G,
+            SDLScancode.SDL_SCANCODE_H,
+            SDLScancode.SDL_SCANCODE_J,
+            SDLScancode.SDL_SCANCODE_K,
+            SDLScancode.SDL_SCANCODE_L,
+            SDLScancode.SDL_SCANCODE_SEMICOLON,
+            SDLScancode.SDL_SCANCODE_APOSTROPHE,
+            SDLScancode.SDL_SCANCODE_UNKNOWN, // colon
+            SDLScancode.SDL_SCANCODE_UNKNOWN, // quote
+            SDLScancode.SDL_SCANCODE_Z,
+            SDLScancode.SDL_SCANCODE_X,
+            SDLScancode.SDL_SCANCODE_C,
+            SDLScancode.SDL_SCANCODE_V,
+            SDLScancode.SDL_SCANCODE_B,
+            SDLScancode.SDL_SCANCODE_N,
+            SDLScancode.SDL_SCANCODE_M,
+            SDLScancode.SDL_SCANCODE_COMMA,
+            SDLScancode.SDL_SCANCODE_PERIOD,
+            SDLScancode.SDL_SCANCODE_SLASH,
+            SDLScancode.SDL_SCANCODE_UNKNOWN, // question mark
+            SDLScancode.SDL_SCANCODE_UNKNOWN, // less than
+            SDLScancode.SDL_SCANCODE_UNKNOWN // greater than
         };
 
         return out;
@@ -3023,9 +3029,9 @@ public class VRSettings {
                 }
 
                 if (val instanceof Integer) {
-                    val = Mth.clamp(((Number) val).intValue(), (int) getValueMin(), (int) getValueMax());
+                    val = Math.clamp(((Number) val).intValue(), (int) getValueMin(), (int) getValueMax());
                 } else if (val instanceof Float) {
-                    val = Mth.clamp(((Number) val).floatValue(), getValueMin(), getValueMax());
+                    val = Math.clamp(((Number) val).floatValue(), getValueMin(), getValueMax());
                 }
 
                 return val;

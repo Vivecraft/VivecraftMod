@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import org.apache.commons.lang3.ArrayUtils;
+import org.vivecraft.client.VivecraftVRMod;
 import org.vivecraft.client.gui.framework.VROptionLayout;
 import org.vivecraft.client.gui.framework.screens.GuiVROptionsBase;
 import org.vivecraft.client.gui.framework.screens.KeymappingSelectionScreen;
@@ -14,7 +15,6 @@ import org.vivecraft.client.gui.framework.widgets.GuiVROptionButton;
 import org.vivecraft.client_vr.gui.GuiRadial;
 import org.vivecraft.client_vr.settings.VRSettings;
 
-import java.util.Arrays;
 import java.util.Optional;
 
 public class GuiRadialConfiguration extends GuiVROptionsBase {
@@ -54,14 +54,14 @@ public class GuiRadialConfiguration extends GuiVROptionsBase {
         this.vrTitle = "vivecraft.options.screen.radialmenu";
         this.clearWidgets();
 
-        this.addRenderableWidget(new Button.Builder(
-            this.isShift ?
-                Component.translatable("vivecraft.gui.radialmenu.mainset") :
-                Component.translatable("vivecraft.gui.radialmenu.alternateset"),
-            (p) -> {
-                this.isShift = !this.isShift;
-                this.reinit = true;
-            })
+        this.addRenderableWidget(Button.builder(
+                this.isShift ?
+                    Component.translatable("vivecraft.gui.radialmenu.mainset") :
+                    Component.translatable("vivecraft.gui.radialmenu.alternateset"),
+                (p) -> {
+                    this.isShift = !this.isShift;
+                    this.reinit = true;
+                })
             .size(150, 20)
             .pos(this.width / 2 + 2, this.height / 6 - 10)
             .build());
@@ -83,7 +83,7 @@ public class GuiRadialConfiguration extends GuiVROptionsBase {
 
             String current = this.arr[i];
             int index = i;
-            Optional<KeyMapping> keyMapping = Arrays.stream(this.minecraft.options.keyMappings)
+            Optional<KeyMapping> keyMapping = VivecraftVRMod.INSTANCE.getNonHiddenKeybinds().stream()
                 .filter(keymapping -> keymapping.getName().equalsIgnoreCase(current))
                 .findFirst();
 
@@ -123,8 +123,8 @@ public class GuiRadialConfiguration extends GuiVROptionsBase {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(this.minecraft.font,
             Component.translatable("vivecraft.messages.radialmenubind.1"), this.width / 2, this.height - 50,
             0xFF55FF55);

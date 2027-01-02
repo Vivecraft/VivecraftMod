@@ -11,7 +11,6 @@ import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -63,22 +62,20 @@ public class GuiStringListEditorScreen extends GuiListEditorScreen<String> {
         }
 
         @Override
-        public void extractContent(
-            GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick)
-        {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
             this.editBox.setX(this.getContentX());
             this.editBox.setY(this.getY());
             this.editBox.setWidth(this.getContentWidth() - 20);
-            this.editBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            this.editBox.extractRenderState(graphics);
             this.deleteButton.setX(this.getContentRight() - 20);
             this.deleteButton.setY(this.getY());
-            this.deleteButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            this.deleteButton.extractRenderState(graphics);
         }
 
         @Override
         public boolean keyPressed(KeyEvent keyEvent) {
             // allow to navigate off the edit box
-            if (this.getFocused() == this.editBox && keyEvent.key() == GLFW.GLFW_KEY_RIGHT &&
+            if (this.getFocused() == this.editBox && keyEvent.isRight() &&
                 this.editBox.getValue().length() == this.editBox.getCursorPosition())
             {
                 return false;

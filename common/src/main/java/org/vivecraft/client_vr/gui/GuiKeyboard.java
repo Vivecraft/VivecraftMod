@@ -57,9 +57,9 @@ public class GuiKeyboard extends TwoHandedScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        this.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        this.extractBackground(graphics);
         graphics.centeredText(this.font, "Keyboard", this.width / 2, 2, 0xFFFFFFFF);
-        super.extractRenderState(graphics, 0, 0, partialTick);
+        super.extractRenderState(graphics);
     }
 }

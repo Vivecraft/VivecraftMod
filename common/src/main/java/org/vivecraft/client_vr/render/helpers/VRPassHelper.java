@@ -58,7 +58,7 @@ public class VRPassHelper {
 
         try (Gizmos.TemporaryCollection ignored = MC.levelRenderer.collectPerFrameRenderThreadGizmos()) {
             // actually render
-            MC.gameRenderer.render(deltaTracker, renderLevel);
+            MC.gameRenderer.render();
         }
 
         // restore player
@@ -135,14 +135,8 @@ public class VRPassHelper {
         Profiler.get().push("gui cursor");
         // draw cursor on Gui Layer
         if (MC.gui.screen() != null || !MC.mouseHandler.isMouseGrabbed()) {
-            int x = (int) (
-                MC.mouseHandler.xpos() * (double) MC.getWindow().getGuiScaledWidth() /
-                    (double) MC.getWindow().getScreenWidth()
-            );
-            int y = (int) (
-                MC.mouseHandler.ypos() * (double) MC.getWindow().getGuiScaledHeight() /
-                    (double) MC.getWindow().getScreenHeight()
-            );
+            int x = (int) MC.mouseHandler.getScaledXPos(MC.getWindow());
+            int y = (int) MC.mouseHandler.getScaledYPos(MC.getWindow());
             RenderHelper.drawMouseMenuQuad(GuiRenderHelper.getGuiGraphics(), x, y);
             GuiRenderHelper.finish();
         }
