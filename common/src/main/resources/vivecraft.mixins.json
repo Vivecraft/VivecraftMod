@@ -44,7 +44,6 @@
     "client_vr.MouseHandlerVRMixin",
     "client_vr.OptionsVRMixin",
     "client_vr.blaze3d.audio.LibraryVRMixin",
-    "client_vr.blaze3d.opengl.GlStateManagerVRMixin",
     "client_vr.blaze3d.platform.InputConstantsVRMixin",
     "client_vr.blaze3d.platform.WindowVRMixin",
     "client_vr.blaze3d.vulkan.VulkanBackendVRMixin",
